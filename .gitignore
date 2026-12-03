@@ -17,7 +17,8 @@
 *.suo
 *.user
 
-wcm
+# built binary in the tree root (not shared/wcm data)
+/wcm
 
 src/Debug/
 src/Release/

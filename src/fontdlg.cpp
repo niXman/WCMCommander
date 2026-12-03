@@ -273,8 +273,7 @@ clPtr<cfont> SelectX11Font( NCDialogParent* parent, bool fixed )
 
 static const char* ftFontPathList[] =
 {
-    "/usr/share/wcm/fonts",
-//	"/usr/local/share/wcm/fonts",
+    UNIX_CONFIG_DIR_PATH "/fonts",
     "/usr/share/fonts",
     "/usr/local/share/fonts",
     0

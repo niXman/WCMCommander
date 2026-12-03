@@ -9,7 +9,7 @@ ExcludeWords = [ "xxx" ]
 
 TotalTextStrings = 0
 
-Words = codecs.open( "../install-files/share/wcm/lang/ltext.ru", "r", "utf-8" ).readlines()
+Words = codecs.open( "../shared/wcm/lang/ltext.ru", "r", "utf-8" ).readlines()
 Dictionary = []
 
 for Index, Line in enumerate(Words):

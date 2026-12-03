@@ -678,13 +678,13 @@ int main( int argc, char** argv )
 
             const char* langId = bootstrapConfig.systemLang.data() ? bootstrapConfig.systemLang.data() : "+";
 #ifdef _WIN32
-            if ( !InitLocale( L"install-files/share/wcm/lang", langId ) )
+            if ( !InitLocale( L"shared/wcm/lang", langId ) )
             {
                 InitLocale( carray_cat<sys_char_t>( GetSharePath().data(), utf8_to_sys( "lang" ).data() ).data(), langId );
             }
 #else
 
-            if ( !InitLocale( "install-files/share/wcm/lang", langId ) )
+            if ( !InitLocale( "shared/wcm/lang", langId ) )
             {
                 InitLocale( UNIX_CONFIG_DIR_PATH "/lang", langId );
             }

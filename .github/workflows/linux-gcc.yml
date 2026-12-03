@@ -1,0 +1,31 @@
+name: linux-gcc
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build:
+    name: linux-gcc
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            g++ cmake pkg-config \
+            libx11-dev libfreetype6-dev \
+            libssh2-1-dev libarchive-dev libsmbclient-dev
+
+      - name: Configure
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWCM_DEP_VARIANT=shared
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"

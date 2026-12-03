@@ -2434,7 +2434,7 @@ SysOptDialog::SysOptDialog( NCDialogParent* parent )
     LangListLoad( carray_cat<sys_char_t>( GetSharePath().data(), utf8_to_sys( "lang\\list" ).data() ).data(), m_List );
 #else
 
-    if ( !LangListLoad( utf8_to_sys( "install-files/share/wcm/lang/list" ).data(), m_List ) )
+    if ( !LangListLoad( utf8_to_sys( "shared/wcm/lang/list" ).data(), m_List ) )
     {
         LangListLoad( utf8_to_sys( UNIX_CONFIG_DIR_PATH "/lang/list" ).data(), m_List );
     }

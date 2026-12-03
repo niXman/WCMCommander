@@ -181,7 +181,12 @@ set(BINDIR bin CACHE STRING "directory where to install binary files")
 set(DESKTOPDIR share/applications CACHE STRING
     "directory where to install .desktop files")
 set(PIXMAPDIR share/pixmaps CACHE STRING "directory where to install pixmaps")
-set(DATADIR share/wcm CACHE STRING "directory where to install data")
+# MinGW/Carbide: <prefix>/wcm next to bin/. Unix FHS: <prefix>/share/wcm.
+if ( MINGW )
+    set(DATADIR wcm CACHE STRING "directory where to install data")
+else()
+    set(DATADIR share/wcm CACHE STRING "directory where to install data")
+endif()
 
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/libconf_ux.h.in
@@ -565,7 +570,7 @@ if ( NOT MSVC )
         DESTINATION ${DESKTOPDIR})
     install(FILES ${PROJECT_SOURCE_DIR}/install-files/share/pixmaps/wcm.png
         DESTINATION ${PIXMAPDIR})
-    install(DIRECTORY ${PROJECT_SOURCE_DIR}/install-files/share/wcm/
+    install(DIRECTORY ${PROJECT_SOURCE_DIR}/shared/wcm/
         DESTINATION ${DATADIR})
 endif()
 
