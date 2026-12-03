@@ -586,7 +586,7 @@ public:
     {
         if ( showProgress ) {
             {
-                GC gc( &m_Progress );
+                wal::GC gc( &m_Progress );
                 m_ProgressWidthPx = GetStaticTextExtent(
                     gc
                     ,k_load_progress_width_probe
