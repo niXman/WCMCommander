@@ -371,11 +371,16 @@ err:
 
 static void GetFontFileList( ccollect<FileNode>& list )
 {
-    char* home = std::getenv( "HOME" );
+    const char* xdg = std::getenv( "XDG_CONFIG_HOME" );
+    const char* home = std::getenv( "HOME" );
 
-    if ( home )
+    if ( xdg && *xdg )
     {
-        ScanFontDir( carray_cat<char>( home, "/.wcm/fonts" ).data(), list );
+        ScanFontDir( carray_cat<char>( xdg, "/wcm/fonts" ).data(), list );
+    }
+    else if ( home && *home )
+    {
+        ScanFontDir( carray_cat<char>( home, "/.config/wcm/fonts" ).data(), list );
     }
 
     const char** p = ftFontPathList;

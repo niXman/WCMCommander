@@ -110,8 +110,8 @@ bool IniHash::GetBoolValue( const char* section, const char* var, bool def )
 
 
 #ifndef _WIN32
-
 #define DEFAULT_CONFIG_PATH UNIX_CONFIG_DIR_PATH "/config.default"
+#endif
 
 class TextInStream
 {
@@ -266,6 +266,16 @@ void SysTextFileOut::Write( char* buf, int size ) {  f.Write( buf, size ); }
 
 static FSPath configDirPath( CS_UTF8, "???" );
 
+static const sys_char_t* ConfigFileSysPath( FSPath& path )
+{
+#ifdef _WIN32
+    return path.GetUnicode();
+#else
+    return ( const sys_char_t* )path.GetString( sys_charset_id );
+#endif
+}
+
+
 
 void LoadIniHash( IniHash& iniHash, const sys_char_t* fileName )
 {
@@ -355,7 +365,7 @@ void IniHashLoad( IniHash& iniHash, const char* sectName )
     FSPath path = configDirPath;
     path.Push( CS_UTF8, carray_cat<char>( sectName, ".cfg" ).data() );
     
-    LoadIniHash( iniHash, (sys_char_t*) path.GetString( sys_charset_id ) );
+    LoadIniHash( iniHash, ConfigFileSysPath( path ) );
 }
 
 inline bool strless( const char* a, const char* b )
@@ -414,7 +424,7 @@ void IniHashSave( IniHash& iniHash, const char* sectName )
     FSPath path = configDirPath;
     path.Push( CS_UTF8, carray_cat<char>( sectName, ".cfg" ).data() );
     
-    SaveIniHash( iniHash, (sys_char_t*) path.GetString( sys_charset_id ) );
+    SaveIniHash( iniHash, ConfigFileSysPath( path ) );
 }
 
 
@@ -426,7 +436,7 @@ bool LoadStringList( const char* section, std::vector< std::string >& list )
 
         FSPath path = configDirPath;
         path.Push( CS_UTF8, carray_cat<char>( section, ".cfg" ).data() );
-        in.Open( ( sys_char_t* )path.GetString( sys_charset_id ) );
+        in.Open( ConfigFileSysPath( path ) );
 
         char buf[4096];
 
@@ -457,7 +467,7 @@ void SaveStringList( const char* section, std::vector< std::string >& list )
 
         FSPath path = configDirPath;
         path.Push( CS_UTF8, carray_cat<char>( section, ".cfg" ).data() );
-        out.Open( ( sys_char_t* )path.GetString( sys_charset_id ) );
+        out.Open( ConfigFileSysPath( path ) );
 
         for ( int i = 0; i < ( int )list.size(); i++ )
         {
@@ -480,351 +490,6 @@ void SaveStringList( const char* section, std::vector< std::string >& list )
 }
 
 
-#else
-//старый клочек, надо перепроверить
-static const char* regapp = "WCM commander";
-static const char* regcomp = "WCM";
-
-#define COMPANY regcomp
-#define APPNAME regapp
-
-static HKEY GetAppProfileKey()
-{
-    if ( !regapp || !regcomp ) { return NULL; }
-
-    HKEY hsoft = NULL;
-    HKEY hcomp = NULL;
-    HKEY happ  = NULL;
-
-    if ( ::RegOpenKeyExA( HKEY_CURRENT_USER, "software", 0, KEY_WRITE | KEY_READ,
-                        &hsoft ) == ERROR_SUCCESS )
-    {
-        DWORD dw;
-
-        if ( ::RegCreateKeyExA( hsoft, COMPANY, 0, REG_NONE,
-                              REG_OPTION_NON_VOLATILE, KEY_WRITE | KEY_READ, NULL,
-                              &hcomp, &dw ) == ERROR_SUCCESS )
-        {
-            ::RegCreateKeyExA( hcomp, APPNAME, 0, REG_NONE,
-                             REG_OPTION_NON_VOLATILE, KEY_WRITE | KEY_READ, NULL,
-                             &happ, &dw );
-        }
-    }
-
-    if ( hsoft != NULL ) { ::RegCloseKey( hsoft ); }
-
-    if ( hcomp != NULL ) { ::RegCloseKey( hcomp ); }
-
-    return happ;
-}
-
-HKEY GetSection( HKEY hKey, const char* sectname )
-{
-    ASSERT( sectname && *sectname );
-    if ( !hKey )
-    {
-        return NULL;
-    }
-
-    DWORD dw;
-    HKEY hsect;
-    ::RegCreateKeyEx( hKey, sectname, 0, REG_NONE,
-        REG_OPTION_NON_VOLATILE, KEY_WRITE | KEY_READ | KEY_QUERY_VALUE, NULL,
-        &hsect, &dw );
-
-    return hsect;
-}
-
-HKEY GetSection( const char* sectname )
-{
-    ASSERT( sectname && *sectname );
-    HKEY happ = GetAppProfileKey();
-    if ( !happ )
-    {
-        return NULL;
-    }
-
-    HKEY hsect = GetSection( happ, sectname );
-    ::RegCloseKey( happ );
-    return hsect;
-}
-
-std::vector<std::string> RegReadKeys( HKEY hKey )
-{
-    if ( !hKey )
-    {
-        return std::vector<std::string>();
-    }
-
-    std::vector<std::string> keys;
-
-    DWORD dwIndex = 0, dwSize;
-    char buf[256];
-    while ( ::RegEnumKeyEx( hKey, dwIndex++, buf, &(dwSize = 256), NULL, NULL, NULL, NULL ) == ERROR_SUCCESS )
-    {
-        std::string str( buf );
-        keys.push_back( str );
-    }
-
-    return keys;
-}
-
-void RegReadIniHash( HKEY hKey, IniHash& iniHash )
-{
-    char bufName[256];
-    char bufValue[4096];
-
-    std::vector<std::string> keys = RegReadKeys( hKey );
-    for ( int i = 0, count = keys.size(); i < count; i++ )
-    {
-        std::string section = keys.at( i );
-        HKEY hSect = GetSection( hKey, section.c_str() );
-
-        DWORD dwIndex = 0, dwNameSize, dwValueSize;
-        while ( ::RegEnumValue( hSect, dwIndex++, bufName, &(dwNameSize = 256), NULL, NULL, (LPBYTE) bufValue, &(dwValueSize = 4096) ) == ERROR_SUCCESS )
-        {
-            iniHash.SetStrValue( section.c_str(), bufName, bufValue );
-        }
-
-        ::RegCloseKey( hSect );
-    }
-}
-
-void RegWriteIniHash( HKEY hKey, IniHash& iniHash )
-{
-    std::vector<const char*> secList = iniHash.Keys();
-    //std::sort( secList.begin(), secList.end(), strless );
-
-    for ( int i = 0, sectCount = secList.size(); i < sectCount; i++ )
-    {
-        const char* section = secList[i];
-        cstrhash<std::string>* h = iniHash.Exist( section );
-        if ( !h )
-        {
-            continue;
-        }
-
-        std::vector<const char*> varList = h->keys();
-        //std::sort( varList.begin(), varList.end(), strless );
-        HKEY hSect = GetSection( hKey, section );
-        if ( !hSect )
-        {
-            continue;
-        }
-
-        for ( int j = 0, varCount = varList.size(); j < varCount; j++ )
-        {
-            const char* var = varList[j];
-            std::string* p = h->exist( var );
-            if ( p && p->c_str() )
-            {
-                ::RegSetValueEx( hSect, var, 0, REG_SZ, (LPBYTE) p->c_str(), p->size() + 1 );
-            }
-        }
-
-        ::RegCloseKey( hSect );
-    }
-}
-
-DWORD RegReadInt( const char* sect, const  char* what, DWORD def )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( !hsect ) { return def; }
-
-    DWORD dwValue;
-    DWORD dwType;
-    DWORD dwCount = sizeof( DWORD );
-    LONG lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType,
-                                    ( LPBYTE )&dwValue, &dwCount );
-    ::RegCloseKey( hsect );
-
-    if ( lResult == ERROR_SUCCESS )
-    {
-        ASSERT( dwType == REG_DWORD );
-        ASSERT( dwCount == sizeof( dwValue ) );
-        return ( UINT )dwValue;
-    }
-
-    return def;
-}
-
-std::string RegReadString( char const* sect, const char* what, const char* def )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( !hsect ) { return def ? def : std::string(); }
-
-    std::string strValue;
-    DWORD dwType, dwCount;
-    LONG lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType, NULL, &dwCount );
-
-    if ( lResult == ERROR_SUCCESS )
-    {
-        ASSERT( dwType == REG_SZ );
-
-        //TODO: possible memory leak, needs to be checked!!!
-        char* Buf = (char*)alloca( dwCount + 1 );
-        Buf[dwCount] = 0;
-
-        lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType, ( LPBYTE )Buf, &dwCount );
-
-        strValue = std::string( Buf );
-    }
-
-    ::RegCloseKey( hsect );
-
-    if ( lResult == ERROR_SUCCESS )
-    {
-        ASSERT( dwType == REG_SZ );
-        return strValue;
-    }
-
-    return def ? def : std::string();
-}
-
-int RegGetBinSize( const char* sect, const char* what )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( hsect == NULL ) { return -1; }
-
-    DWORD dwType, dwCount;
-    LONG lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType,
-                                    NULL, &dwCount );
-    ::RegCloseKey( hsect );
-
-    if ( lResult != ERROR_SUCCESS ) { return -1; }
-
-    return dwCount;
-
-}
-
-bool RegReadBin( const char* sect, const char* what, const void* data, int size )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( hsect == NULL ) { return false; }
-
-    DWORD dwType, dwCount;
-    LONG lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType,
-                                    NULL, &dwCount );
-
-    if ( lResult != ERROR_SUCCESS || dwCount != ( DWORD )size )
-    {
-        ::RegCloseKey( hsect );
-        return false;
-    }
-
-    ASSERT( dwType == REG_BINARY );
-    lResult = ::RegQueryValueEx( hsect, ( LPTSTR )what, NULL, &dwType,
-                               ( LPBYTE )data, &dwCount );
-
-    ::RegCloseKey( hsect );
-    return ( lResult == ERROR_SUCCESS );
-}
-
-bool RegWriteInt( const char* sect, const char* what, DWORD data )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( hsect == NULL ) { return false; }
-
-    LONG lResult = ::RegSetValueEx( hsect, what, 0, REG_DWORD,
-                                  ( LPBYTE )&data, sizeof( data ) );
-    ::RegCloseKey( hsect );
-    return lResult == ERROR_SUCCESS;
-}
-
-bool RegWriteString( const char* sect, const char* what, const char* data )
-{
-    if ( !data ) { return false; }
-
-    HKEY hsect = GetSection( sect );
-
-    if ( hsect == NULL ) { return false; }
-
-    LONG lResult = ::RegSetValueEx( hsect, what, 0, REG_SZ,
-                                  ( LPBYTE )data, std::strlen( data ) + 1 );
-    ::RegCloseKey( hsect );
-    return lResult == ERROR_SUCCESS;
-}
-
-bool RegWriteBin( const char* sect, const char* what, const void* data, int size )
-{
-    HKEY hsect = GetSection( sect );
-
-    if ( hsect == NULL ) { return false; }
-
-    LONG lResult = ::RegSetValueEx( hsect, what, 0, REG_BINARY,
-                                  ( LPBYTE )data, size );
-    ::RegCloseKey( hsect );
-    return lResult == ERROR_SUCCESS;
-}
-
-bool LoadStringList( const char* section, std::vector< std::string >& list )
-{
-    char name[64];
-    list.clear();
-
-    for ( int i = 1; ; i++ )
-    {
-        Lsnprintf( name, sizeof( name ), "v%i", i );
-        std::string s = RegReadString( section, name, "" );
-
-        if ( s.empty() ) { break; }
-
-        list.push_back( s );
-    }
-
-    return true;
-}
-
-void SaveStringList( const char* section, std::vector< std::string >& list )
-{
-    int n = 1;
-    char name[64];
-
-    for ( size_t i = 0; i < list.size(); i++ )
-    {
-        if ( list[i].data() && list[i][0] )
-        {
-            Lsnprintf( name, sizeof( name ), "v%i", n );
-
-            if ( !RegWriteString( section, name, list[i].data() ) )
-            {
-                break;
-            }
-
-            n++;
-        }
-    }
-
-    Lsnprintf( name, sizeof( name ), "v%i", n );
-    RegWriteString( section, name, "" );
-}
-
-void IniHashLoad( IniHash& iniHash, const char* sectName )
-{
-    HKEY hKey = GetSection( sectName );
-    if ( hKey )
-    {
-        RegReadIniHash( hKey, iniHash );
-        ::RegCloseKey( hKey );
-    }
-}
-
-void IniHashSave( IniHash& iniHash, const char* sectName )
-{
-    HKEY hKey = GetSection( sectName );
-    if ( hKey )
-    {
-        RegWriteIniHash( hKey, iniHash );
-        ::RegCloseKey( hKey );
-    }
-}
-
-#endif
 
 const char* sectionSystem = "system";
 const char* sectionPanel = "panel";
@@ -982,11 +647,7 @@ protected:
 class clConfigWriter: public clConfigHelper
 {
 public:
-#if defined(_WIN32)
-    clConfigWriter() {}
-#else
     explicit clConfigWriter( IniHash& hash ) : m_Hash( hash ) {}
-#endif
 
     void Write( const char* KeyNamePattern, int i, const std::string&  Data )
     {
@@ -997,101 +658,60 @@ public:
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        RegWriteString( m_SectionName, Buf, Data );
-#else
         m_Hash.SetStrValue( m_SectionName, Buf, Data );
-#endif
     }
     void WriteBool( const char* KeyNamePattern, int i, bool Data )
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        RegWriteInt( m_SectionName, Buf, ( int )Data );
-#else
         m_Hash.SetBoolValue( m_SectionName, Buf, Data );
-#endif
     }
     void WriteInt( const char* KeyNamePattern, int i, int Data )
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        RegWriteInt( m_SectionName, Buf, Data );
-#else
         m_Hash.SetIntValue( m_SectionName, Buf, Data );
-#endif
     }
 
 private:
-#if !defined(_WIN32)
     IniHash& m_Hash;
-#endif
 };
 
 class clConfigReader: public clConfigHelper
 {
 public:
-#if defined(_WIN32)
-    clConfigReader() {}
-#else
     explicit clConfigReader( IniHash& hash ): m_Hash( hash ) {}
-#endif
 
     std::string Read( const char* KeyNamePattern, int i )
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        std::string Result = RegReadString( m_SectionName, Buf, "" );
-#else
-        std::string Result = m_Hash.GetStrValue( m_SectionName, Buf, "" );
-#endif
-        return Result;
+        return m_Hash.GetStrValue( m_SectionName, Buf, "" );
     }
     bool ReadBool( const char* KeyNamePattern, int i, bool DefaultValue )
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        bool Result = RegReadInt( m_SectionName, Buf, DefaultValue ) != 0;
-#else
-        bool Result = m_Hash.GetBoolValue( m_SectionName, Buf, DefaultValue );
-#endif
-        return Result;
+        return m_Hash.GetBoolValue( m_SectionName, Buf, DefaultValue );
     }
     int ReadInt( const char* KeyNamePattern, int i, int DefaultValue )
     {
         char Buf[4096];
         Lsnprintf( Buf, sizeof( Buf ), KeyNamePattern, i );
-#ifdef _WIN32
-        int Result = RegReadInt( m_SectionName, Buf, DefaultValue );
-#else
-        int Result = m_Hash.GetIntValue( m_SectionName, Buf, DefaultValue );
-#endif
-        return Result;
+        return m_Hash.GetIntValue( m_SectionName, Buf, DefaultValue );
     }
 
 private:
-#if !defined(_WIN32)
     IniHash& m_Hash;
-#endif
 };
 
 void SaveFileAssociations( NCWin* nc
-#ifndef _WIN32
                            , IniHash& hash
-#endif
                          )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigWriter Cfg;
-#else
     clConfigWriter Cfg( hash );
-#endif
     Cfg.SetSectionName( FilesAssociationsSection );
 
     const std::vector<clNCFileAssociation>& Assoc = nc->Env().GetFileAssociations();
@@ -1125,18 +745,12 @@ void SaveFileAssociations( NCWin* nc
 }
 
 void LoadFileAssociations( NCWin* nc
-#ifndef _WIN32
                            , IniHash& hash
-#endif
                          )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigReader Cfg;
-#else
     clConfigReader Cfg( hash );
-#endif
     Cfg.SetSectionName( FilesAssociationsSection );
 
     int i = 0;
@@ -1176,18 +790,12 @@ void LoadFileAssociations( NCWin* nc
 }
 
 void SaveUserMenu( NCWin* nc
-#ifndef _WIN32
                    , IniHash& hash
-#endif
                  )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigWriter Cfg;
-#else
     clConfigWriter Cfg( hash );
-#endif
     Cfg.SetSectionName( UserMenuSection );
 
     const std::vector<clNCUserMenuItem>& Items = nc->Env().GetUserMenuItems();
@@ -1208,18 +816,12 @@ void SaveUserMenu( NCWin* nc
 }
 
 void LoadUserMenu( NCWin* nc
-#ifndef _WIN32
                    , IniHash& hash
-#endif
                  )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigReader Cfg;
-#else
     clConfigReader Cfg( hash );
-#endif
     Cfg.SetSectionName( UserMenuSection );
 
     int i = 0;
@@ -1245,18 +847,12 @@ void LoadUserMenu( NCWin* nc
 }
 
 void SaveFileHighlightingRules( NCWin* nc
-#ifndef _WIN32
                                 , IniHash& hash
-#endif
                               )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigWriter Cfg;
-#else
     clConfigWriter Cfg( hash );
-#endif
     Cfg.SetSectionName( HighlightingRulesSection );
 
     const std::vector<clNCFileHighlightingRule>& Rules = nc->Env().GetFileHighlightingRules();
@@ -1290,18 +886,12 @@ void SaveFileHighlightingRules( NCWin* nc
 }
 
 void LoadFileHighlightingRules( NCWin* nc
-#ifndef _WIN32
                                 , IniHash& hash
-#endif
                               )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigReader Cfg;
-#else
     clConfigReader Cfg( hash );
-#endif
     Cfg.SetSectionName( HighlightingRulesSection );
 
     int i = 0;
@@ -1357,18 +947,12 @@ void LoadFileHighlightingRules( NCWin* nc
 }
 
 void SaveCommandsHistory( NCWin* nc
-#ifndef _WIN32
                           , IniHash& hash
-#endif
                         )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigWriter Cfg;
-#else
     clConfigWriter Cfg( hash );
-#endif
     Cfg.SetSectionName( CommandsHistorySection );
 
     int Count = nc->GetHistory()->Count();
@@ -1382,18 +966,12 @@ void SaveCommandsHistory( NCWin* nc
 }
 
 void LoadCommandsHistory( NCWin* nc
-#ifndef _WIN32
                           , IniHash& hash
-#endif
                         )
 {
     if ( !nc ) { return; }
 
-#if defined(_WIN32)
-    clConfigReader Cfg;
-#else
     clConfigReader Cfg( hash );
-#endif
     Cfg.SetSectionName( CommandsHistorySection );
 
     nc->GetHistory()->Clear();
@@ -1423,39 +1001,16 @@ bool FileExists( const char* name )
 
 void clWcmConfig::Load( NCWin* nc, const std::string& StartupDir )
 {
-#ifdef _WIN32
-
-    for ( size_t i = 0; i < m_MapList.size(); i++ )
-    {
-        sNode& Node = m_MapList[i];
-
-        if ( Node.m_Type == MT_BOOL && Node.m_Current.m_Bool != 0 )
-        {
-            *Node.m_Current.m_Bool = RegReadInt( Node.m_Section, Node.m_Name, Node.GetDefaultBool() ) != 0;
-        }
-        else if ( Node.m_Type == MT_INT && Node.m_Current.m_Int != 0 )
-        {
-            *Node.m_Current.m_Int = RegReadInt( Node.m_Section, Node.m_Name, Node.GetDefaultInt() );
-        }
-        else if ( Node.m_Type == MT_STR && Node.m_Current.m_Str != 0 )
-        {
-            *Node.m_Current.m_Str = RegReadString( Node.m_Section, Node.m_Name, Node.GetDefaultStr() );
-        }
-    }
-
-
-    LoadCommandsHistory( nc );
-    LoadFileAssociations( nc );
-    LoadFileHighlightingRules( nc );
-    LoadUserMenu( nc );
-
-#else
     IniHash hash;
     FSPath path = configDirPath;
     path.Push( CS_UTF8, "config" );
 
+#ifdef _WIN32
+    LoadIniHash( hash, carray_cat<sys_char_t>( GetSharePath().data(), L"config.default" ).data() );
+#else
     LoadIniHash( hash, DEFAULT_CONFIG_PATH );
-    LoadIniHash( hash, ( sys_char_t* )path.GetString( sys_charset_id ) );
+#endif
+    LoadIniHash( hash, ConfigFileSysPath( path ) );
 
     for ( size_t i = 0; i < m_MapList.size(); i++ )
     {
@@ -1490,8 +1045,6 @@ void clWcmConfig::Load( NCWin* nc, const std::string& StartupDir )
     LoadFileHighlightingRules( nc, hash );
     LoadUserMenu( nc, hash );
 
-#endif
-
     if ( editTabSize <= 0 || editTabSize > 64 ) { editTabSize = 3; }
 
     LoadFoldersHistory();
@@ -1514,37 +1067,11 @@ void clWcmConfig::Save( NCWin* nc )
         windowHeight = Rect.Height();
     }
 
-#ifdef _WIN32
-
-    for ( size_t i = 0; i < m_MapList.size( ); i++ )
-    {
-        sNode& Node = m_MapList[i];
-
-        if ( Node.m_Type == MT_BOOL && Node.m_Current.m_Bool != 0 )
-        {
-            RegWriteInt( Node.m_Section, Node.m_Name, *Node.m_Current.m_Bool );
-        }
-        else if ( Node.m_Type == MT_INT && Node.m_Current.m_Int != 0 )
-        {
-            RegWriteInt( Node.m_Section, Node.m_Name, *Node.m_Current.m_Int );
-        }
-        else if ( Node.m_Type == MT_STR && Node.m_Current.m_Str != 0 )
-        {
-            RegWriteString( Node.m_Section, Node.m_Name, Node.m_Current.m_Str->data() );
-        }
-    }
-
-    SaveCommandsHistory( nc );
-    SaveFileAssociations( nc );
-    SaveFileHighlightingRules( nc );
-    SaveUserMenu( nc );
-
-#else
     IniHash hash;
     FSPath path = configDirPath;
     path.Push( CS_UTF8, "config" );
-    
-    LoadIniHash( hash, ( sys_char_t* )path.GetString( sys_charset_id ) );
+
+    LoadIniHash( hash, ConfigFileSysPath( path ) );
 
     for ( size_t i = 0; i < m_MapList.size(); i++ )
     {
@@ -1569,60 +1096,112 @@ void clWcmConfig::Save( NCWin* nc )
     SaveFileHighlightingRules( nc, hash );
     SaveUserMenu( nc, hash );
 
-    SaveIniHash( hash,( sys_char_t* ) path.GetString( sys_charset_id ) );
-#endif
+    SaveIniHash( hash,ConfigFileSysPath( path ) );
 
     SaveFoldersHistory();
     SaveViewHistory();
     SaveFieldsHistory();
 }
 
+static bool EnsureConfigDir( FSPath& path )
+{
+#ifdef _WIN32
+    const wchar_t* wpath = path.GetUnicode();
+    DWORD attr = ::GetFileAttributesW( wpath );
+
+    if ( attr != INVALID_FILE_ATTRIBUTES )
+    {
+        if ( attr & FILE_ATTRIBUTE_DIRECTORY ) { return true; }
+
+        std::fprintf( stderr, "err: '%s' is not directory", path.GetUtf8() );
+
+        return false;
+    }
+
+    if ( ::CreateDirectoryW( wpath, 0 ) || ::GetLastError() == ERROR_ALREADY_EXISTS )
+    {
+        return true;
+    }
+
+    std::fprintf( stderr, "can`t create config directory %s (%lu)",
+        path.GetUtf8(), ( unsigned long )::GetLastError() );
+
+    return false;
+#else
+    FSSys fs;
+    FSStat st;
+    int err;
+
+    if ( fs.Stat( path, &st, &err, 0 ) )
+    {
+        if ( fs.IsENOENT( err ) )
+        {
+            if ( fs.MkDir( path, 0700, &err, 0 ) )
+            {
+                std::fprintf( stderr, "can`t create config directory %s (%s)",
+                    path.GetUtf8(), fs.StrError( err ).GetUtf8() );
+
+                return false;
+            }
+        }
+        else
+        {
+            std::fprintf( stderr, "can`t create config directory status %s (%s)",
+                path.GetUtf8(), fs.StrError( err ).GetUtf8() );
+
+            return false;
+        }
+    }
+    else if ( !st.IsDir() )
+    {
+        std::fprintf( stderr, "err: '%s' is not directory", path.GetUtf8() );
+
+        return false;
+    }
+
+    return true;
+#endif
+}
 
 void InitConfigPath()
 {
-#if !defined( _WIN32 )
+    // Same on Windows and Unix: $XDG_CONFIG_HOME/wcm or $HOME/.config/wcm.
+    const char* xdg = std::getenv( "XDG_CONFIG_HOME" );
+    const char* home = std::getenv( "HOME" );
+    FSPath path;
 
-    const sys_char_t* home = ( sys_char_t* ) std::getenv( "HOME" );
-
-    if ( home )
+    if ( xdg && *xdg )
     {
-        FSPath path( sys_charset_id, home );
-        path.Push( CS_UTF8, ".wcm" );
-        FSSys fs;
-        FSStat st;
-        int err;
-
-        if ( fs.Stat( path, &st, &err, 0 ) )
-        {
-            if ( fs.IsENOENT( err ) ) //директорий не существует
-            {
-                if ( fs.MkDir( path, 0700, &err,  0 ) )
-                {
-                    std::fprintf( stderr, "can`t create config directory %s (%s)", path.GetUtf8(), fs.StrError( err ).GetUtf8() );
-                    return;
-                }
-
-            }
-            else
-            {
-                std::fprintf( stderr, "can`t create config directory statuc %s (%s)", path.GetUtf8(), fs.StrError( err ).GetUtf8() );
-                return;
-            }
-        }
-        else if ( !st.IsDir() )
-        {
-            std::fprintf( stderr, "err: '%s' is not directory", path.GetUtf8() );
-            return;
-        }
-
+#ifdef _WIN32
+        path = FSPath( CS_UNICODE, utf8_to_sys( xdg ).data() );
+#else
+        path = FSPath( sys_charset_id, xdg );
+#endif
+        if ( !EnsureConfigDir( path ) ) { return; }
+        path.Push( CS_UTF8, "wcm" );
+        if ( !EnsureConfigDir( path ) ) { return; }
         configDirPath = path;
+
+        return;
     }
-    else
+
+    if ( !home || !*home )
     {
         std::fprintf( stderr, "err: HOME env value not found" );
+
+        return;
     }
 
+#ifdef _WIN32
+    path = FSPath( CS_UNICODE, utf8_to_sys( home ).data() );
+#else
+    path = FSPath( sys_charset_id, home );
 #endif
+    path.Push( CS_UTF8, ".config" );
+    if ( !EnsureConfigDir( path ) ) { return; }
+    path.Push( CS_UTF8, "wcm" );
+    if ( !EnsureConfigDir( path ) ) { return; }
+    configDirPath = path;
 }
 
 
