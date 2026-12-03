@@ -741,8 +741,6 @@ int main( int argc, char** argv )
         ncWin.Enable();
         ncWin.Show();
 
-        *static_cast<volatile int*>( nullptr ) = 0;
-
         InitExtensionApp();
 
 #ifdef _WIN32
