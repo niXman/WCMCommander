@@ -31,9 +31,9 @@ std::vector<wchar_t> GetAppPath()
 
 std::vector<wchar_t> GetSharePath()
 {
-    // exe is in <prefix>/bin; packaged data lives in <prefix>/wcm
-    // (Carbide shared tree: <root>/shared/bin + <root>/shared/wcm).
-    return carray_cat<wchar_t>( GetAppPath().data(), L"..\\wcm\\" );
+    // exe is in <prefix>/bin; packaged data is FHS <prefix>/share/wcm
+    // (Carbide: <root>/shared/bin + <root>/shared/share/wcm).
+    return carray_cat<wchar_t>( GetAppPath().data(), L"..\\share\\wcm\\" );
 }
 
 
