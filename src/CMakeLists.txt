@@ -68,21 +68,14 @@ if ( MINGW )
         set(WCM_ARCHIVE_INCLUDE_DIRS ${LibArchive_INCLUDE_DIRS})
         set(WCM_ARCHIVE_LIBS ${LibArchive_LIBRARIES})
         if ( WCM_DEP_VARIANT STREQUAL "static" )
-            # FindLibArchive does not pull Libs.private; resolve via pkg-config.
+            # FindLibArchive omits Libs.private; pkg_check_modules keeps CMAKE_PREFIX_PATH.
             find_package(PkgConfig)
             if ( PkgConfig_FOUND )
                 pkg_check_modules(WCM_ARCHIVE_PC libarchive)
-                if ( WCM_ARCHIVE_PC_FOUND )
-                    execute_process(
-                        COMMAND ${PKG_CONFIG_EXECUTABLE} --libs --static libarchive
-                        OUTPUT_VARIABLE WCM_ARCHIVE_STATIC_LIBS
-                        OUTPUT_STRIP_TRAILING_WHITESPACE
-                        RESULT_VARIABLE WCM_ARCHIVE_PC_RC
-                    )
-                    if ( WCM_ARCHIVE_PC_RC EQUAL 0 AND WCM_ARCHIVE_STATIC_LIBS )
-                        separate_arguments(WCM_ARCHIVE_STATIC_LIBS
-                            NATIVE_COMMAND "${WCM_ARCHIVE_STATIC_LIBS}")
-                        set(WCM_ARCHIVE_LIBS ${WCM_ARCHIVE_STATIC_LIBS})
+                if ( WCM_ARCHIVE_PC_FOUND AND WCM_ARCHIVE_PC_STATIC_LDFLAGS )
+                    set(WCM_ARCHIVE_LIBS ${WCM_ARCHIVE_PC_STATIC_LDFLAGS})
+                    if ( WCM_ARCHIVE_PC_STATIC_CFLAGS_OTHER )
+                        add_compile_options(${WCM_ARCHIVE_PC_STATIC_CFLAGS_OTHER})
                     endif()
                 endif()
             endif()
