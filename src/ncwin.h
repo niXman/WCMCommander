@@ -16,47 +16,52 @@
 #include "toolbar.h"
 #include "fileassociations.h"
 #include "file-exec.h"
+#include "wcm-config.h"
+#include "environment.h"
+#include "plugin/plugin.h"
+#include "ncfonts.h"
+#include "search-dlg.h"
 
 using namespace wal;
 
 class StringWin: public Win
 {
-	std::vector<unicode_t> text;
-	cpoint textSize;
+    std::vector<unicode_t> text;
+    cpoint textSize;
 public:
-	StringWin( Win* parent );
-	virtual void Paint( wal::GC& gc, const crect& paintRect );
-	const unicode_t* Get() { return text.data(); }
-	void Set( const unicode_t* txt );
-	void Set( const std::vector<unicode_t>& txt );
-	virtual void OnChangeStyles();
-	virtual int UiGetClassId();
-	virtual  ~StringWin();
+    StringWin( Win* parent );
+    virtual void Paint( wal::GC& gc, const crect& paintRect );
+    const unicode_t* Get() { return text.data(); }
+    void Set( const unicode_t* txt );
+    void Set( const std::vector<unicode_t>& txt );
+    virtual void OnChangeStyles();
+    virtual int UiGetClassId();
+    virtual  ~StringWin();
 };
 
 
 struct ButtonWinData
 {
-	const char* txt;
-	int commandId;
+    const char* txt;
+    int commandId;
 };
 
 class ButtonWin: public Win
 {
-	Layout m_Lo;
-	std::vector< clPtr<Button> > m_Buttons;
-	crect m_Rects[10];
-	cpoint m_nSizes[10];
+    Layout m_Lo;
+    std::vector< clPtr<Button> > m_Buttons;
+    crect m_Rects[10];
+    cpoint m_nSizes[10];
 
-	ButtonWinData* lastData;
+    ButtonWinData* lastData;
 public:
-	ButtonWin( Win* parent );
-	void Set( ButtonWinData* list );
-	ButtonWinData* GetLastData() { return lastData; }
-	virtual int UiGetClassId();
-	virtual void Paint( wal::GC& gc, const crect& paintRect );
-	virtual void OnChangeStyles();
-	virtual ~ButtonWin();
+    ButtonWin( Win* parent );
+    void Set( ButtonWinData* list );
+    ButtonWinData* GetLastData() { return lastData; }
+    virtual int UiGetClassId();
+    virtual void Paint( wal::GC& gc, const crect& paintRect );
+    virtual void OnChangeStyles();
+    virtual ~ButtonWin();
 };
 
 #define CI_EDITORHEADWIN 100
@@ -64,319 +69,354 @@ public:
 
 template <int N> class UFStr
 {
-	unicode_t data[N];
+    unicode_t data[N];
 public:
-	UFStr() { data[0] = 0;}
-	void Set( const unicode_t* s ) { int i; for ( i = 0; i < N - 1 && *s; i++, s++ ) { data[i] = *s; } data[i] = 0; }
-	UFStr( const unicode_t* s ) { Set( s ); }
-	bool Eq( const unicode_t* s ) { int i = 0; while ( ( i < N - 1 ) && data[i] && ( data[i] == *s ) ) { i++; s++; }; return ( data[i] == 0 && *s == 0 ) || i >= N; }
-	unicode_t* Str() { return data; }
+    UFStr() { data[0] = 0;}
+    void Set( const unicode_t* s ) { int i; for ( i = 0; i < N - 1 && *s; i++, s++ ) { data[i] = *s; } data[i] = 0; }
+    UFStr( const unicode_t* s ) { Set( s ); }
+    bool Eq( const unicode_t* s ) { int i = 0; while ( ( i < N - 1 ) && data[i] && ( data[i] == *s ) ) { i++; s++; }; return ( data[i] == 0 && *s == 0 ) || i >= N; }
+    unicode_t* Str() { return data; }
 };
 
 class EditorHeadWin: public Win
 {
-	EditWin* _edit;
-	int chW;
-	int chH;
+    EditWin* _edit;
+    int chW;
+    int chH;
 
-	UFStr<32> prefixString;
-	crect prefixRect;
-	int prefixWidth;
+    UFStr<32> prefixString;
+    crect prefixRect;
+    int prefixWidth;
 
-	UFStr<0x100> nameString;
-	crect nameRect;
+    UFStr<0x100> nameString;
+    crect nameRect;
 
-	UFStr<32> symString;
-	crect symRect;
+    UFStr<32> symString;
+    crect symRect;
 
-	UFStr<32> csString;
-	crect csRect;
+    UFStr<32> csString;
+    crect csRect;
 
-	UFStr<32> posString;
-	crect posRect;
+    UFStr<32> posString;
+    crect posRect;
 
-	bool UpdateName();
-	bool UpdateSym();
-	void DrawSym( wal::GC& gc );
-	bool UpdateCS();
-	void DrawCS( wal::GC& gc );
-	bool UpdatePos();
-	void DrawPos( wal::GC& gc );
+    bool UpdateName();
+    bool UpdateSym();
+    void DrawSym( wal::GC& gc );
+    bool UpdateCS();
+    void DrawCS( wal::GC& gc );
+    bool UpdatePos();
+    void DrawPos( wal::GC& gc );
 
-	void CheckSize();
+    void CheckSize();
 public:
-	EditorHeadWin( Win* parent, EditWin* pEdit );
-	virtual void Paint( wal::GC& gc, const crect& paintRect );
-	virtual ~EditorHeadWin();
-	virtual bool Broadcast( int id, int subId, Win* win, void* data );
-	virtual void EventSize( cevent_size* pEvent );
-	virtual bool EventMouse( cevent_mouse* pEvent );
-	virtual int UiGetClassId();
-	virtual void OnChangeStyles();
+    EditorHeadWin( Win* parent, EditWin* pEdit );
+    virtual void Paint( wal::GC& gc, const crect& paintRect );
+    virtual ~EditorHeadWin();
+    virtual bool Broadcast( int id, int subId, Win* win, void* data );
+    virtual void EventSize( cevent_size* pEvent );
+    virtual bool EventMouse( cevent_mouse* pEvent );
+    virtual int UiGetClassId();
+    virtual void OnChangeStyles();
 };
 
 
 class ViewerHeadWin: public Win
 {
-	ViewWin* _view;
-	int chW;
-	int chH;
+    ViewWin* _view;
+    int chW;
+    int chH;
 
-	UFStr<32> prefixString;
-	crect prefixRect;
-	int prefixWidth;
+    UFStr<32> prefixString;
+    crect prefixRect;
+    int prefixWidth;
 
-	UFStr<0x100> nameString;
-	crect nameRect;
+    UFStr<0x100> nameString;
+    crect nameRect;
 
-	UFStr<32> colString;
-	crect colRect;
+    UFStr<32> colString;
+    crect colRect;
 
-	UFStr<32> csString;
-	crect csRect;
+    UFStr<32> csString;
+    crect csRect;
 
-	UFStr<32> percentString;
-	crect percentRect;
+    UFStr<32> percentString;
+    crect percentRect;
 
-	bool UpdateName();
+    bool UpdateName();
 
-	bool UpdateCol();
-	void DrawCol( wal::GC& gc );
+    bool UpdateCol();
+    void DrawCol( wal::GC& gc );
 
-	bool UpdateCS();
-	void DrawCS( wal::GC& gc );
+    bool UpdateCS();
+    void DrawCS( wal::GC& gc );
 
-	bool UpdatePercent();
-	void DrawPercent( wal::GC& gc );
+    bool UpdatePercent();
+    void DrawPercent( wal::GC& gc );
 
-	void CheckSize();
+    void CheckSize();
 public:
-	ViewerHeadWin( Win* parent, ViewWin* pView );
-	virtual void Paint( wal::GC& gc, const crect& paintRect );
-	virtual ~ViewerHeadWin();
-	virtual bool Broadcast( int id, int subId, Win* win, void* data );
-	virtual void EventSize( cevent_size* pEvent );
-	virtual bool EventMouse( cevent_mouse* pEvent );
-	virtual int UiGetClassId();
-	virtual void OnChangeStyles();
+    ViewerHeadWin( Win* parent, ViewWin* pView );
+    virtual void Paint( wal::GC& gc, const crect& paintRect );
+    virtual ~ViewerHeadWin();
+    virtual bool Broadcast( int id, int subId, Win* win, void* data );
+    virtual void EventSize( cevent_size* pEvent );
+    virtual bool EventMouse( cevent_mouse* pEvent );
+    virtual int UiGetClassId();
+    virtual void OnChangeStyles();
 };
 
 class NCCommandLine: public EditLine
 {
 public:
-	NCCommandLine( int nId, Win* parent, const crect* rect, const unicode_t* txt, int chars, bool frame );
-	int UiGetClassId() override;
-	bool EventKey( cevent_key* pEvent ) override;
+    NCCommandLine( int nId, Win* parent, const crect* rect, const unicode_t* txt, int chars, bool frame );
+    int UiGetClassId() override;
+    bool EventKey( cevent_key* pEvent ) override;
 };
 
 class NCAutocompleteList: public TextList
 {
 public:
-	NCAutocompleteList( WTYPE t, unsigned hints, int nId, Win* _parent, SelectType st, BorderType bt, crect* rect );
-	int UiGetClassId() override;
-	virtual bool EventKey( cevent_key* pEvent ) override;
-	virtual bool EventMouse( cevent_mouse* pEvent ) override;
+    NCAutocompleteList( WTYPE t, unsigned hints, int nId, Win* _parent, SelectType st, BorderType bt, crect* rect );
+    int UiGetClassId() override;
+    virtual bool EventKey( cevent_key* pEvent ) override;
+    virtual bool EventMouse( cevent_mouse* pEvent ) override;
 };
 
 enum eBackgroundActivity
 {
-	eBackgroundActivity_None,
-	eBackgroundActivity_Viewer,
-	eBackgroundActivity_Editor,
+    eBackgroundActivity_None,
+    eBackgroundActivity_Viewer,
+    eBackgroundActivity_Editor,
+};
+
+
+struct clStartupOpts
+{
+    bool createDialogAsChild = true;
+    bool debugKeyboard = false;
+    int loadCurrentDir = -1;
 };
 
 class NCWin: public NCDialogParent
 {
 public:
-	friend class PanelWin;
-	enum MODE { PANEL, TERMINAL, VIEW, EDIT };
+    friend class PanelWin;
+    enum MODE { PANEL, TERMINAL, VIEW, EDIT };
 
 private:
-	Layout   _lo,
-	         _lpanel,
-	         _ledit;
-	ButtonWin _buttonWin;
-	PanelWin _leftPanel,
-	         _rightPanel;
-	PanelWin* _panel;
+    clWcmConfig m_config;
+    clEnvironment m_env;
+    clNcFonts m_fonts;
+    SearchAndReplaceParams m_searchParams;
+    clStartupOpts m_startupOpts;
+    Layout   _lo,
+             _lpanel,
+             _ledit;
+    ButtonWin _buttonWin;
+    PanelWin _leftPanel,
+             _rightPanel;
+    PanelWin* _panel;
 
-	NCAutocompleteList m_AutoCompleteList;
-	std::vector<unicode_t> m_PrevAutoCurrentCommand;
+    NCAutocompleteList m_AutoCompleteList;
+    std::vector<unicode_t> m_PrevAutoCurrentCommand;
 
-	void UpdateAutoComplete( const std::vector<unicode_t>& CurrentCommand );
+    void UpdateAutoComplete( const std::vector<unicode_t>& CurrentCommand );
 
-	NCCommandLine m_Edit;
+    NCCommandLine m_Edit;
 
-	TerminalWin_t _terminal;
+    TerminalWin_t _terminal;
 
-	eBackgroundActivity m_BackgroundActivity;
+    eBackgroundActivity m_BackgroundActivity;
 
-	void UpdateActivityNotification();
-	void SetBackgroundActivity( eBackgroundActivity m_BackgroundActivity );
-	void SwitchToBackgroundActivity();
+    void UpdateActivityNotification();
+    void SetBackgroundActivity( eBackgroundActivity m_BackgroundActivity );
+    void SwitchToBackgroundActivity();
 
-	StringWin _activityNotification;
+    StringWin _activityNotification;
 
-	StringWin _editPref;
+    StringWin _editPref;
 
-	MenuData _mdLeft, _mdRight, _mdFiles, _mdOptions, _mdCommands;
-	MenuData _mdLeftSort, _mdRightSort;
-	MenuBar _menu;
+    MenuData _mdLeft, _mdRight, _mdFiles, _mdOptions, _mdCommands;
+    MenuData _mdLeftSort, _mdRightSort;
+    MenuBar _menu;
 
-	ToolBar _toolBar;
+    ToolBar _toolBar;
 
-	ViewWin _viewer;
-	ViewerHeadWin _vhWin;
+    ViewWin _viewer;
+    ViewerHeadWin _vhWin;
 
-	EditWin _editor;
-	EditorHeadWin _ehWin;
+    EditWin _editor;
+    EditorHeadWin _ehWin;
 
-	bool _panelVisible;
-	MODE _mode;
+    bool _panelVisible;
+    MODE _mode;
 
-	NCHistory _history;
+    NCHistory _history;
 
-	LPanelSelectionType _shiftSelectType;
+    LPanelSelectionType _shiftSelectType;
 
-	FileExecutor m_FileExecutor;
+    FileExecutor m_FileExecutor;
 
-	void ShowPanels( bool show )
-	{
-		if ( _panelVisible == show ) { return; }
+    void ShowPanels( bool show )
+    {
+        if ( _panelVisible == show ) { return; }
 
-		_panelVisible = show;
+        _panelVisible = show;
 
-		if ( _mode == PANEL )
-		{
-			if ( _panelVisible )
-			{ _leftPanel.Show(); _rightPanel.Show(); _terminal.Hide();}
-			else
-			{ _leftPanel.Hide(); _rightPanel.Hide(); _terminal.Show();}
+        if ( _mode == PANEL )
+        {
+            if ( _panelVisible )
+            { _leftPanel.Show(); _rightPanel.Show(); _terminal.Hide();}
+            else
+            { _leftPanel.Hide(); _rightPanel.Hide(); _terminal.Show();}
 
-			RecalcLayouts();
-		}
-	}
+            RecalcLayouts();
+        }
+    }
 
-	void PanelEnter(bool Shift = false);
-	void PanelCtrlPgDown();
+    void PanelEnter(bool Shift = false);
+    void PanelCtrlPgDown();
 
-	void ApplyCommand();
-	void CreateDirectory();
-	
-	void ViewFile( clPtr<FS> Fs, FSPath& Path );
-	void View( bool Secondary );
-	void ViewExit();
-	void ViewCharsetTable();
-	void ViewSearch( bool next );
+    void ApplyCommand();
+    void CreateDirectory();
+    
+    bool ApplyPluginView( const wcm_view_result& result );
+    bool ApplyPluginEdit( const wcm_edit_result& result );
+    void ViewFile( clPtr<FS> Fs, FSPath& Path );
+    void View( bool Secondary );
+    void ViewExit();
+    void ViewCharsetTable();
+    void ViewSearch( bool next );
 
-	bool EditFile( clPtr<FS> Fs, FSPath& Path, bool IgnoreENOENT, bool CheckBackgroundActivity );
-	bool CheckEditorBackgroundActivity( const bool ForEditFile );
-	void Edit( bool enterFileName, bool Secondary );
-	bool EditSave( bool saveAs );
-	void EditExit();
-	void EditNextCharset();
-	void EditSearch( bool next );
-	void EditReplace();
-	void EditCharsetTable();
+    bool EditFile( clPtr<FS> Fs, FSPath& Path, bool IgnoreENOENT, bool CheckBackgroundActivity );
+    bool CheckEditorBackgroundActivity( const bool ForEditFile );
+    void Edit( bool enterFileName, bool Secondary );
+    bool EditSave( bool saveAs );
+    void EditExit();
+    void EditNextCharset();
+    void EditSearch( bool next );
+    void EditReplace();
+    void EditCharsetTable();
 
-	void QuitQuestion();
-	void Delete();
-	void Copy( bool shift );
-	void Move( bool shift );
-	void Mark( bool enable );
-	void MarkSameExt( bool enable );
-	void CtrlEnter();
-	void CtrlA();
-	void CtrlF();
-	void CtrlL();
-	void HistoryDialog();	
-	void SelectDrive( PanelWin* p, PanelWin* OtherPanel );
-	void SelectSortMode( PanelWin* p );
-	void SaveSetupDialog();
-	void SaveSetup();
-	void Search();
-	void Tab( bool forceShellTab );
-	void PanelEqual();
-	void FolderShortcuts();
-	void FolderHistory();
-	void FileViewHistory();
-	void FileAssociations();
-	void FileHighlighting();
-	void OnOffShl();
-	void UserMenu();
+    void QuitQuestion();
+    void Delete();
+    void Copy( bool shift );
+    void Move( bool shift );
+    void Mark( bool enable );
+    void MarkSameExt( bool enable );
+    void CtrlEnter();
+    void CtrlA();
+    void CtrlF();
+    void CtrlL();
+    void HistoryDialog();	
+    void SelectDrive( PanelWin* p, PanelWin* OtherPanel );
+    void SelectSortMode( PanelWin* p );
+    void SaveSetupDialog();
+    void SaveSetup();
+    void Search();
+    void Tab( bool forceShellTab );
+    void PanelEqual();
+    void FolderShortcuts();
+    void FolderHistory();
+    void FileViewHistory();
+    void FileAssociations();
+    void FileHighlighting();
+    void OnOffShl();
+    void UserMenu();
 
-	void SetToolbarPanel();
-	void SetToolbarEdit();
-	void SetToolbarView();
+    void SetToolbarPanel();
+    void SetToolbarEdit();
+    void SetToolbarView();
 
-	/// copy the full path of the currently selected panel item to the clipboard
-	void CopyPanelCurrentFileURI( PanelWin* p );
+    /// copy the full path of the currently selected panel item to the clipboard
+    void CopyPanelCurrentFileURI( PanelWin* p );
 
-	void PastePanelPath( PanelWin* p, bool AddTrailingSpace );
-	void PastePanelCurrentFileURI( PanelWin* p, bool AddTrailingSpace );
+    void PastePanelPath( PanelWin* p, bool AddTrailingSpace );
+    void PastePanelCurrentFileURI( PanelWin* p, bool AddTrailingSpace );
 
-	/// paste file or folder name to the command line, add quotes if the name contains spaces
-	void PasteFileNameToCommandLine( const unicode_t* Path, bool AddTrailingSpace, bool AddPathSeparator );
+    /// paste file or folder name to the command line, add quotes if the name contains spaces
+    void PasteFileNameToCommandLine( const unicode_t* Path, bool AddTrailingSpace, bool AddPathSeparator );
 
-	void CheckKM( bool ctrl, bool alt, bool shift, bool pressed, int ks );
+    void CheckKM( bool ctrl, bool alt, bool shift, bool pressed, int ks );
 
-	const unicode_t* GetCurrentFileName() const;
-	PanelWin* GetOtherPanel()
-	{
-		return GetOtherPanel( _panel );
-	}
+    const unicode_t* GetCurrentFileName() const;
+    PanelWin* GetOtherPanel()
+    {
+        return GetOtherPanel( _panel );
+    }
 
-	void RightButtonPressed( cpoint point ); //вызывается из панели, усли попало на имя файла/каталого
+    void RightButtonPressed( cpoint point ); //вызывается из панели, усли попало на имя файла/каталого
 
-	clPtr<FSList> GetPanelList();
+    clPtr<FSList> GetPanelList();
 
-	std::vector<unicode_t> FetchAndClearCommandLine();
+    std::vector<unicode_t> FetchAndClearCommandLine();
 
 public:
-	NCWin();
-	bool OnKeyDown( Win* w, cevent_key* pEvent, bool pressed );
-	virtual bool EventChildKey( Win* child, cevent_key* pEvent );
-	virtual bool EventKey( cevent_key* pEvent );
-	virtual void EventSize( cevent_size* pEvent );
-	virtual void ThreadStopped( int id, void* data );
-	virtual void ThreadSignal( int id, int data );
-	virtual bool Command( int id, int subId, Win* win, void* data );
-	virtual bool EventClose();
+    explicit NCWin( clWcmConfig config, clStartupOpts startupOpts = {} );
+    bool OnKeyDown( Win* w, cevent_key* pEvent, bool pressed );
+    virtual bool EventChildKey( Win* child, cevent_key* pEvent );
+    virtual bool EventKey( cevent_key* pEvent );
+    virtual void EventSize( cevent_size* pEvent );
+    virtual void ThreadStopped( int id, void* data );
+    virtual void ThreadSignal( int id, int data );
+    virtual bool Command( int id, int subId, Win* win, void* data );
+    virtual bool EventClose();
 
-	int SendConfigChanged() { return SendBroadcast( ID_CHANGED_CONFIG_BROADCAST, 0, this, 0, 10 ); };
+    int SendConfigChanged()
+    {
+        SyncDependentUiFlags();
+        return SendBroadcast( ID_CHANGED_CONFIG_BROADCAST, 0, this, 0, 10 );
+    };
 
-	virtual ~NCWin();
+    virtual ~NCWin();
 
-	PanelWin* GetLeftPanel() { return &_leftPanel; }
-	PanelWin* GetRightPanel() { return &_rightPanel; }
+    clWcmConfig& Config() { return m_config; }
+    const clWcmConfig& Config() const { return m_config; }
+    clEnvironment& Env() { return m_env; }
+    const clEnvironment& Env() const { return m_env; }
+    clNcFonts& Fonts() { return m_fonts; }
+    const clNcFonts& Fonts() const { return m_fonts; }
+    SearchAndReplaceParams& SearchParams() { return m_searchParams; }
+    const SearchAndReplaceParams& SearchParams() const { return m_searchParams; }
+    bool CreateDialogAsChild() const { return m_startupOpts.createDialogAsChild; }
+    bool DebugKeyboard() const { return m_startupOpts.debugKeyboard; }
+    int LoadCurrentDirMode() const { return m_startupOpts.loadCurrentDir; }
+    void SyncDependentUiFlags();
 
-	PanelWin* GetOtherPanel( PanelWin* panel )
-	{
-		return panel == &_leftPanel ? &_rightPanel : &_leftPanel;
-	}
+    PanelWin* GetLeftPanel() { return &_leftPanel; }
+    PanelWin* GetRightPanel() { return &_rightPanel; }
 
-	void HideAutoComplete();
-	void NotifyAutoComplete();
-	void NotifyAutoCompleteChange();
-	void NotifyCurrentPathInfo();
-	void SetCommandLineFocus() { m_Edit.SetFocus(); }
-	
-	bool StartEditor( const std::vector<unicode_t> FileName, int Line, int Pos );
-	bool StartViewer( const std::vector<unicode_t> FileName, int Line );
-	void SetMode( MODE m );
+    PanelWin* GetOtherPanel( PanelWin* panel )
+    {
+        return panel == &_leftPanel ? &_rightPanel : &_leftPanel;
+    }
 
-	EditWin* GetEditor() { return &_editor; }
-	NCHistory* GetHistory() { return &_history; }
+    void HideAutoComplete();
+    void NotifyAutoComplete();
+    void NotifyAutoCompleteChange();
+    void NotifyCurrentPathInfo();
+    void SetCommandLineFocus() { m_Edit.SetFocus(); }
+    
+    bool StartEditor( const std::vector<unicode_t> FileName, int Line, int Pos );
+    bool StartViewer( const std::vector<unicode_t> FileName, int Line );
+    void SetMode( MODE m );
 
-	bool StartCommand( const std::vector<unicode_t>& cmd, bool ForceNoTerminal, bool ReplaceSpecialChars );
+    EditWin* GetEditor() { return &_editor; }
+    NCHistory* GetHistory() { return &_history; }
 
-	void IncreaseFontSize( MODE Mode );
-	void DecreaseFontSize( MODE Mode );
-	void AdjustFontSize( std::string* FontURI, float Coef );
+    bool StartCommand( const std::vector<unicode_t>& cmd, bool ForceNoTerminal, bool ReplaceSpecialChars );
+
+    void IncreaseFontSize( MODE Mode );
+    void DecreaseFontSize( MODE Mode );
+    void AdjustFontSize( std::string* FontURI, float Coef );
 
 private:
-	void DebugKeyboard( cevent_key* KeyEvent, bool Pressed, bool DebugEnabledFlag ) const;
+    void DebugKeyboard( cevent_key* KeyEvent, bool Pressed, bool DebugEnabledFlag ) const;
 };
 
+
+NCWin* FindNCWin( wal::Win* w );
+const NCWin* FindNCWin( const wal::Win* w );
 
 bool IsRoot();

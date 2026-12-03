@@ -87,10 +87,10 @@ HelpWin@style-bold { color: base03; }
 HelpWin { background: base3; }
 
 Viewer { background: base03; color:base1; ctrl-color:base1;
-	makr-color:	base03; mark-background: base3; line-color:base2;
-	hid: base02; load-background: base02; load-color: red; }
+    makr-color:	base03; mark-background: base3; line-color:base2;
+    hid: base02; load-background: base02; load-color: red; }
 Editor { background: base03; color: base0; mark-background: base1; mark-color: base03; cursor-color: base3;
-	DEF:base0; KEYWORD:blue; COMMENT:base00; STRING:yellow; PRE:orange; NUM:blue; OPER:violet; ATTN:red; }
+    DEF:base0; KEYWORD:blue; COMMENT:base00; STRING:yellow; PRE:orange; NUM:blue; OPER:violet; ATTN:red; }
 StringWin { color: base1; background: base03; }
 EditorHeadWin, ViewerHeadWin { color: base1; background: base02; prefix-color:base3; cs-color:base3;}
 

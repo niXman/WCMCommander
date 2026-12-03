@@ -14,19 +14,19 @@ inline void InitExtensionApp() {};
 
 struct AppList: public iIntrusiveCounter
 {
-	struct Node
-	{
-		std::vector<unicode_t> name;
+    struct Node
+    {
+        std::vector<unicode_t> name;
 
-		bool terminal;
-		std::vector<unicode_t> cmd;
-		//or
-		clPtr<AppList> sub;
+        bool terminal;
+        std::vector<unicode_t> cmd;
+        //or
+        clPtr<AppList> sub;
 
-		Node(): terminal( 0 ) {}
-	};
-	ccollect<Node> list;
-	int Count() const { return list.count(); }
+        Node(): terminal( 0 ) {}
+    };
+    ccollect<Node> list;
+    int Count() const { return list.count(); }
 };
 
 

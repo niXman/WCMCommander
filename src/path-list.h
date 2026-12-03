@@ -26,10 +26,10 @@ public:
         {
             return (PathList::Compare(name.data(), a.name.data(), true) <= 0);
         }
-		  bool operator < (const Data& a) const
-		  {
-			  return (PathList::Compare(name.data(), a.name.data(), true) < 0);
-		  }
+          bool operator < (const Data& a) const
+          {
+              return (PathList::Compare(name.data(), a.name.data(), true) < 0);
+          }
     };
 
     static int Compare(const unicode_t* a, const unicode_t* b, bool ignoreCase);
@@ -93,7 +93,7 @@ public:
             return false;
         }
 
-		  m_list.erase( m_list.begin( ) + i );
+          m_list.erase( m_list.begin( ) + i );
         return true;
     }
 
@@ -112,7 +112,7 @@ public:
     {
         if ( !m_list.empty() )
         {
-				std::sort( m_list.begin(), m_list.end(), std::less<Data>() );
+                std::sort( m_list.begin(), m_list.end(), std::less<Data>() );
         }
     }
 };
@@ -168,7 +168,7 @@ public:
     void Sort();
 
 protected:
-	virtual std::vector<unicode_t> GetItemText( const PathList::Data* Data ) const;
+    virtual std::vector<unicode_t> GetItemText( const PathList::Data* Data ) const;
     virtual void OnItemListChanged()
     {
         CalcScroll();
@@ -185,9 +185,9 @@ protected:
 
 public:
     PathListDlg( NCDialogParent* Parent, PathListWin& ListWin, const char* szTitle, ButtonDataNode* blist )
-     : NCDialog(::createDialogAsChild, 0, Parent, utf8_to_unicode(szTitle).data(), blist)
-	  , m_ListWin( ListWin )
-	  , m_SelectedData(0)
+     : NCDialog( 0, Parent, utf8_to_unicode(szTitle).data(), blist)
+      , m_ListWin( ListWin )
+      , m_SelectedData(0)
     {
         SetEnterCmd(CMD_OK);
     }

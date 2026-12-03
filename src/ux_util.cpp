@@ -15,33 +15,33 @@ using namespace wal;
 
 static int  GetNWords( char* str, char** a, int n )
 {
-	int i = 0;
-	char* s = str;
-	char* t = str;
+    int i = 0;
+    char* s = str;
+    char* t = str;
 
-	while ( true )
-	{
-		while ( *s > 0 && *s <= ' ' ) { s++; } //пропустить пробелы
+    while ( true )
+    {
+        while ( *s > 0 && *s <= ' ' ) { s++; } //пропустить пробелы
 
-		if ( i < n ) { a[i] = s; i++; }
+        if ( i < n ) { a[i] = s; i++; }
 
-		while ( *t < 0 || *t > 32 ) { t++; } //пропустить НЕ пробелы
+        while ( *t < 0 || *t > 32 ) { t++; } //пропустить НЕ пробелы
 
-		if ( *t )
-		{
-			*t = 0;
-			t++;
-			s = t;
-		}
-		else { break; }
-	}
+        if ( *t )
+        {
+            *t = 0;
+            t++;
+            s = t;
+        }
+        else { break; }
+    }
 
-	for ( int j = i; j < n; j++ ) //заполнить осталное пустыми строками
-	{
-		a[j] = t;
-	}
+    for ( int j = i; j < n; j++ ) //заполнить осталное пустыми строками
+    {
+        a[j] = t;
+    }
 
-	return i > n ? n : i;
+    return i > n ? n : i;
 }
 
 /* пример /proc/mounts
@@ -65,55 +65,55 @@ gvfs-fuse-daemon /home/wal/.gvfs fuse.gvfs-fuse-daemon rw,nosuid,nodev,relatime,
 
 bool UxMntList( wal::ccollect< MntListNode >* pList )
 {
-	if ( !pList ) { return false; }
+    if ( !pList ) { return false; }
 
-	try
-	{
+    try
+    {
 
-		BFile f;
-		f.Open( ( sys_char_t* )"/proc/mounts" );
+        BFile f;
+        f.Open( ( sys_char_t* )"/proc/mounts" );
 
-		char buf[4096];
+        char buf[4096];
 
-		while ( f.GetStr( buf, sizeof( buf ) ) )
-		{
-			char* w[3];
-			int n = GetNWords( buf, w, 3 );
+        while ( f.GetStr( buf, sizeof( buf ) ) )
+        {
+            char* w[3];
+            int n = GetNWords( buf, w, 3 );
 
-			if ( n < 3 ) { continue; }
+            if ( n < 3 ) { continue; }
 
-			if ( !strcmp( w[0], "none" ) ) { continue; }
+            if ( !std::strcmp( w[0], "none" ) ) { continue; }
 
-			if ( !strcmp( w[1], "/" ) ) { continue; }
+            if ( !std::strcmp( w[1], "/" ) ) { continue; }
 
-			if ( !strcmp( w[2], "tmpfs" ) ) { continue; }
+            if ( !std::strcmp( w[2], "tmpfs" ) ) { continue; }
 
-			if ( !strcmp( w[2], "sysfs" ) ) { continue; }
+            if ( !std::strcmp( w[2], "sysfs" ) ) { continue; }
 
-			if ( !strcmp( w[2], "cgroup" ) ) { continue; }
-
-
-			char* p = w[1];
-
-			if ( p[0] == '/' && p[1] == 'p' && p[2] == 'r' && p[3] == 'o' && p[4] == 'c' && ( p[5] == '/' || !p[5] ) ) { continue; } // skip /proc[/...]
-
-			if ( p[0] == '/' && p[1] == 'd' && p[2] == 'e' && p[3] == 'v' && ( p[4] == '/' || !p[4] ) ) { continue; } //skip /dev[/...]
+            if ( !std::strcmp( w[2], "cgroup" ) ) { continue; }
 
 
-			MntListNode node;
-			node.path = w[1];
-			node.type = w[2];
-			pList->append( node );
+            char* p = w[1];
 
-		}
-	}
-	catch ( cexception* ex )
-	{
-		ex->destroy();
-		return false;
-	}
+            if ( p[0] == '/' && p[1] == 'p' && p[2] == 'r' && p[3] == 'o' && p[4] == 'c' && ( p[5] == '/' || !p[5] ) ) { continue; } // skip /proc[/...]
 
-	return true;
+            if ( p[0] == '/' && p[1] == 'd' && p[2] == 'e' && p[3] == 'v' && ( p[4] == '/' || !p[4] ) ) { continue; } //skip /dev[/...]
+
+
+            MntListNode node;
+            node.path = w[1];
+            node.type = w[2];
+            pList->append( node );
+
+        }
+    }
+    catch ( cexception* ex )
+    {
+        ex->destroy();
+        return false;
+    }
+
+    return true;
 }
 
 // Unicode version of the function is in string-util.cpp
@@ -121,47 +121,47 @@ bool UxMntList( wal::ccollect< MntListNode >* pList )
 // "My Document.txt" -> "My\ Document.txt"
 void escShellStr(std::string& src)
 {
-	std::string dest;
+    std::string dest;
 
-	for ( const char *s = src.data(); *s; s++ )
-	{
-		unsigned char c = (unsigned char) *s;
+    for ( const char *s = src.data(); *s; s++ )
+    {
+        unsigned char c = (unsigned char) *s;
         // we could safely escape every char here,
         // though this would obfuscate diagnostic messages
-		bool mustEscape = *s<'+'
-						  || ( *s >= ';' && *s <= '?' )
-						  || ( *s > 'Z' && *s < 'a' )
-						  || ( *s >'z' )
-						  || ( c > 127 )
-						  || ( *s == '`' );
-		if(mustEscape)
-		{
-			dest += "\\";
-		}
-		dest += *s;
-	}
+        bool mustEscape = *s<'+'
+                          || ( *s >= ';' && *s <= '?' )
+                          || ( *s > 'Z' && *s < 'a' )
+                          || ( *s >'z' )
+                          || ( c > 127 )
+                          || ( *s == '`' );
+        if(mustEscape)
+        {
+            dest += "\\";
+        }
+        dest += *s;
+    }
 
-	src = dest;
+    src = dest;
 }
 
 void ExecuteDefaultApplication( const unicode_t* Path )
 {
-	std::string utf8 = unicode_to_utf8( Path );
+    std::string utf8 = unicode_to_utf8( Path );
 
-	escShellStr( utf8 );
+    escShellStr( utf8 );
 
 #if defined( __APPLE__)
-	const std::string command = "open " + utf8;
+    const std::string command = "open " + utf8;
 #else
-	const std::string command = "xdg-open " + utf8;
+    const std::string command = "xdg-open " + utf8;
 #endif
 //	dbg_printf("Executing: '%s'\n",command.data());
-	if ( !fork() )
-	{
-		signal( SIGINT, SIG_DFL );
-		system(command.data());
-		exit( 1 );
-	}
+    if ( !::fork() )
+    {
+        ::signal( SIGINT, SIG_DFL );
+        std::system(command.data());
+        std::exit( 1 );
+    }
 }
 
 #endif

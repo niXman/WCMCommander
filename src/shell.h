@@ -16,20 +16,20 @@ using namespace wal;
 
 class Shell
 {
-	pid_t pid;
-	int in, out;
+    ::pid_t pid;
+    int in, out;
 
-	void Stop();
-	void Run();
-	std::string slaveName;
+    void Stop();
+    void Run();
+    std::string slaveName;
 public:
-	Shell( const char* slave );
+    Shell( const char* slave );
 
-	pid_t Exec( const char* cmd );
-	int Wait( pid_t pid, int* pStatus );
-	int CD( const char* path );
+    ::pid_t Exec( const char* cmd );
+    int Wait( ::pid_t pid, int* pStatus );
+    int CD( const char* path );
 
-	~Shell();
+    ~Shell();
 };
 
 #endif

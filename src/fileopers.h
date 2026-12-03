@@ -10,27 +10,32 @@
 #include "vfs.h"
 #include "mfile.h"
 
+// Narrow UI flag for file ops (set by the app from config).
+void FileOperSetShowTotalProgress( bool show );
+bool FileOperShowTotalProgress();
+
 class OF_FSCInfo: public FSCInfo
 {
-	OperThreadNode* volatile _node;
+    OperThreadNode* volatile _node;
 public:
-	OF_FSCInfo( OperThreadNode* n ): _node( n ) {}
-	virtual bool SmbLogon( FSSmbParam* a );
-	virtual bool FtpLogon( FSFtpParam* a );
-	virtual bool Prompt( const unicode_t* header, const unicode_t* message, FSPromptData* p, int count );
-	virtual bool Stopped();
-	virtual ~OF_FSCInfo();
+    OF_FSCInfo( OperThreadNode* n ): _node( n ) {}
+    virtual bool SmbLogon( FSSmbParam* a );
+    virtual bool FtpLogon( FSFtpParam* a );
+    virtual bool Prompt( const unicode_t* header, const unicode_t* message, FSPromptData* p, int count );
+    virtual bool Stopped();
+    virtual bool IsStopped() const override;
+    virtual ~OF_FSCInfo();
 };
 
 
 class OperFileThread: public OperThread
 {
-	OF_FSCInfo _info;
+    OF_FSCInfo _info;
 public:
-	OperFileThread( const char* opName, NCDialogParent* par, OperThreadNode* n )
-		: OperThread( opName, par, n ), _info( n ) {}
-	OF_FSCInfo* Info() { return &_info; }
-	virtual ~OperFileThread();
+    OperFileThread( const char* opName, NCDialogParent* par, OperThreadNode* n )
+        : OperThread( opName, par, n ), _info( n ) {}
+    OF_FSCInfo* Info() { return &_info; }
+    virtual ~OperFileThread();
 };
 
 
@@ -39,27 +44,27 @@ public:
 class OperRDData: public OperData
 {
 public:
-	bool volatile executed;
-	clPtr<FS> fs; //??volatile
-	FSPath path; //??volatile
-	FSString errorString; //??volatile
-	FSString nonFatalErrorString;
-	clPtr<FSList> list; //??volatile
-	FSStatVfs vst;
+    bool volatile executed;
+    clPtr<FS> fs; //??volatile
+    FSPath path; //??volatile
+    FSString errorString; //??volatile
+    FSString nonFatalErrorString;
+    clPtr<FSList> list; //??volatile
+    FSStatVfs vst;
 
-	OperRDData( NCDialogParent* p ): OperData( p ), executed( false ) {}
+    OperRDData( NCDialogParent* p ): OperData( p ), executed( false ) {}
 
-	void SetNewParams( clPtr<FS> f, FSPath& p )
-	{
-		executed = false;
-		fs = f;
-		path = p;
-		list.clear();
-		errorString = "";
-		nonFatalErrorString = "";
-	}
+    void SetNewParams( clPtr<FS> f, FSPath& p )
+    {
+        executed = false;
+        fs = f;
+        path = p;
+        list.clear();
+        errorString = "";
+        nonFatalErrorString = "";
+    }
 
-	virtual ~OperRDData();
+    virtual ~OperRDData();
 };
 
 void ReadDirThreadFunc( OperThreadNode* node );
@@ -67,13 +72,13 @@ void ReadDirThreadFunc( OperThreadNode* node );
 
 class OperFileNameWin: public Win
 {
-	std::vector<unicode_t> text;
-	int _ccount;
+    std::vector<unicode_t> text;
+    int _ccount;
 public:
-	OperFileNameWin( Win* parent, int ccount = 80 );
-	void SetText( const unicode_t* s );
-	void Paint( wal::GC& gc, const crect& paintRect );
-	virtual ~OperFileNameWin();
+    OperFileNameWin( Win* parent, int ccount = 80 );
+    void SetText( const unicode_t* s );
+    void Paint( wal::GC& gc, const crect& paintRect );
+    virtual ~OperFileNameWin();
 };
 
 

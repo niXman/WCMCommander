@@ -12,8 +12,8 @@
 
 struct MntListNode
 {
-	std::string path;
-	std::string type;
+    std::string path;
+    std::string type;
 };
 
 bool UxMntList( wal::ccollect< MntListNode >* pList );

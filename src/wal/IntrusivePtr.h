@@ -40,145 +40,145 @@ class iIntrusiveCounter;
 
 namespace LPtr
 {
-	void IncRef( iIntrusiveCounter* p );
-	void DecRef( iIntrusiveCounter* p );
+    void IncRef( iIntrusiveCounter* p );
+    void DecRef( iIntrusiveCounter* p );
 };
 
 /// Intrusive smart pointer
 template <class T> class clPtr
 {
 private:
-	class clProtector
-	{
-	private:
-		void operator delete( void* );
-	};
+    class clProtector
+    {
+    private:
+        void operator delete( void* );
+    };
 public:
-	/// default constructor
-	clPtr(): FObject( 0 )
-	{
-	}
-	/// copy constructor
-	clPtr( const clPtr& Ptr ): FObject( Ptr.FObject )
-	{
-		LPtr::IncRef( FObject );
-	}
-	template <typename U> clPtr( const clPtr<U>& Ptr ): FObject( Ptr.GetInternalPtr() )
-	{
-		LPtr::IncRef( FObject );
-	}
-	/// constructor from T*
-	clPtr( T* const Object ): FObject( Object )
-	{
-		LPtr::IncRef( FObject );
-	}
-	/// destructor
-	~clPtr()
-	{
-		LPtr::DecRef( FObject );
-	}
-	/// check consistency
-	inline bool IsValid() const
-	{
-		return FObject != 0;
-	}
-	inline bool IsNull() const
-	{
-		return FObject == nullptr;
-	}
-	/// assignment of clPtr
-	clPtr& operator = ( const clPtr& Ptr )
-	{
-		T* Temp = FObject;
-		FObject = Ptr.FObject;
+    /// default constructor
+    clPtr(): FObject( 0 )
+    {
+    }
+    /// copy constructor
+    clPtr( const clPtr& Ptr ): FObject( Ptr.FObject )
+    {
+        LPtr::IncRef( FObject );
+    }
+    template <typename U> clPtr( const clPtr<U>& Ptr ): FObject( Ptr.GetInternalPtr() )
+    {
+        LPtr::IncRef( FObject );
+    }
+    /// constructor from T*
+    clPtr( T* const Object ): FObject( Object )
+    {
+        LPtr::IncRef( FObject );
+    }
+    /// destructor
+    ~clPtr()
+    {
+        LPtr::DecRef( FObject );
+    }
+    /// check consistency
+    inline bool IsValid() const
+    {
+        return FObject != 0;
+    }
+    inline bool IsNull() const
+    {
+        return FObject == nullptr;
+    }
+    /// assignment of clPtr
+    clPtr& operator = ( const clPtr& Ptr )
+    {
+        T* Temp = FObject;
+        FObject = Ptr.FObject;
 
-		LPtr::IncRef( Ptr.FObject );
-		LPtr::DecRef( Temp );
+        LPtr::IncRef( Ptr.FObject );
+        LPtr::DecRef( Temp );
 
-		return *this;
-	}
-	/// -> operator
-	inline T* operator -> () const
-	{
-		return FObject;
-	}
-	/// allow "if ( clPtr )" construction
-	inline operator clProtector* () const
-	{
-		if ( !FObject )
-		{
-			return nullptr;
-		}
+        return *this;
+    }
+    /// -> operator
+    inline T* operator -> () const
+    {
+        return FObject;
+    }
+    /// allow "if ( clPtr )" construction
+    inline operator clProtector* () const
+    {
+        if ( !FObject )
+        {
+            return nullptr;
+        }
 
-		static clProtector Protector;
+        static clProtector Protector;
 
-		return &Protector;
-	}
-	/// cast
-	template <typename U> inline clPtr<U> DynamicCast() const
-	{
-		return clPtr<U>( dynamic_cast<U*>( FObject ) );
-	}
-	/// compare
-	template <typename U> inline bool operator == ( const clPtr<U>& Ptr1 ) const
-	{
-		return FObject == Ptr1.GetInternalPtr();
-	}
-	template <typename U> inline bool operator == ( const U* Ptr1 ) const
-	{
-		return FObject == Ptr1;
-	}
-	template <typename U> inline bool operator != ( const clPtr<U>& Ptr1 ) const
-	{
-		return FObject != Ptr1.GetInternalPtr();
-	}
-	/// helper
-	inline T* GetInternalPtr() const
-	{
-		return FObject;
-	}
-	/// helpers
-	inline T* ptr() const
-	{
-		return FObject;
-	}
-	inline T* Ptr() const
-	{
-		return FObject;
-	}
-	inline void drop()
-	{
-		FObject = nullptr;
-	}
-	inline void clear()
-	{
-		*this = clPtr<T>();
-	}
+        return &Protector;
+    }
+    /// cast
+    template <typename U> inline clPtr<U> DynamicCast() const
+    {
+        return clPtr<U>( dynamic_cast<U*>( FObject ) );
+    }
+    /// compare
+    template <typename U> inline bool operator == ( const clPtr<U>& Ptr1 ) const
+    {
+        return FObject == Ptr1.GetInternalPtr();
+    }
+    template <typename U> inline bool operator == ( const U* Ptr1 ) const
+    {
+        return FObject == Ptr1;
+    }
+    template <typename U> inline bool operator != ( const clPtr<U>& Ptr1 ) const
+    {
+        return FObject != Ptr1.GetInternalPtr();
+    }
+    /// helper
+    inline T* GetInternalPtr() const
+    {
+        return FObject;
+    }
+    /// helpers
+    inline T* ptr() const
+    {
+        return FObject;
+    }
+    inline T* Ptr() const
+    {
+        return FObject;
+    }
+    inline void drop()
+    {
+        FObject = nullptr;
+    }
+    inline void clear()
+    {
+        *this = clPtr<T>();
+    }
 private:
-	T*    FObject;
+    T*    FObject;
 };
 
 /// Intrusive reference-countable object for garbage collection
 class iIntrusiveCounter
 {
 public:
-	iIntrusiveCounter( ) : m_RefCounter( 0 ) {}
-	virtual ~iIntrusiveCounter( ) {}
+    iIntrusiveCounter( ) : m_RefCounter( 0 ) {}
+    virtual ~iIntrusiveCounter( ) {}
 
-	void    IncRefCount( )
-	{
-		m_RefCounter.fetch_add( 1, std::memory_order_relaxed );
-	}
-	void    DecRefCount()
-	{
-		if ( m_RefCounter.fetch_sub( 1, std::memory_order_release ) == 1 )
-		{
-			std::atomic_thread_fence( std::memory_order_acquire );
-			delete this;
-		}
-	}
-	long    GetReferenceCounter( ) const volatile { return m_RefCounter; }
+    void    IncRefCount( )
+    {
+        m_RefCounter.fetch_add( 1, std::memory_order_relaxed );
+    }
+    void    DecRefCount()
+    {
+        if ( m_RefCounter.fetch_sub( 1, std::memory_order_release ) == 1 )
+        {
+            std::atomic_thread_fence( std::memory_order_acquire );
+            delete this;
+        }
+    }
+    long    GetReferenceCounter( ) const volatile { return m_RefCounter; }
 
 private:
-	std::atomic<long> m_RefCounter;
+    std::atomic<long> m_RefCounter;
 };

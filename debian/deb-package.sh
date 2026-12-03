@@ -19,18 +19,18 @@ case "$1" in
    
 
     cd ${WCMDIR}
-	make clean
-	${SCRIPTDIR}/${SCRIPTNAME} clean
-	tar czf ../wcm_${WCM_VERSION}.orig.tar.gz .
-	dpkg-buildpackage -us -uc
+    make clean
+    ${SCRIPTDIR}/${SCRIPTNAME} clean
+    tar czf ../wcm_${WCM_VERSION}.orig.tar.gz .
+    dpkg-buildpackage -us -uc
   ;;
   clean)
-	cd ${WCMDIR}
-	rm -rf debian/wcm
-	rm -f debian/*.log
-	rm -f debian/files
-	rm -f debian/wcm.substvars
-	rm -f ../wcm_${WCM_VERSION}*
+    cd ${WCMDIR}
+    rm -rf debian/wcm
+    rm -f debian/*.log
+    rm -f debian/files
+    rm -f debian/wcm.substvars
+    rm -f ../wcm_${WCM_VERSION}*
   ;;
   *)
     echo "Usage: $0 {build|clean}" >&2

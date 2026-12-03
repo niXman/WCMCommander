@@ -64,7 +64,7 @@ UninstPage instfiles
 
 ; The stuff to install
 Section "" ;No components page, name is not important
-	SectionIn RO
+    SectionIn RO
 
   ; Set output path to the installation directory.
   SetOutPath $INSTDIR
@@ -89,17 +89,17 @@ SectionEnd ; end the section
 Section "Start Menu Shortcuts"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
     
-	;Create shortcuts
-	CreateDirectory "$SMPROGRAMS\$StartMenuFolder"
-	SetOutPath $INSTDIR\Tools\ProjectWizard
-	CreateShortCut "$SMPROGRAMS\$StartMenuFolder\WCM Commander.lnk" "$INSTDIR\wcm.exe" "" "$INSTDIR\small.ico" 0
-	SetOutPath $INSTDIR
-	CreateShortCut "$SMPROGRAMS\$StartMenuFolder\Uninstall.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
-	CreateShortCut "$SMPROGRAMS\$StartMenuFolder\readme_eng.txt"    "$INSTDIR\readme_eng.txt"
+    ;Create shortcuts
+    CreateDirectory "$SMPROGRAMS\$StartMenuFolder"
+    SetOutPath $INSTDIR\Tools\ProjectWizard
+    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\WCM Commander.lnk" "$INSTDIR\wcm.exe" "" "$INSTDIR\small.ico" 0
+    SetOutPath $INSTDIR
+    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\Uninstall.lnk" "$INSTDIR\uninstall.exe" "" "$INSTDIR\uninstall.exe" 0
+    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\readme_eng.txt"    "$INSTDIR\readme_eng.txt"
   
    !insertmacro MUI_STARTMENU_WRITE_END
 
-	CreateShortCut "$DESKTOP\WCM Commander.lnk" "$INSTDIR\" "" "$INSTDIR\small.ico"
+    CreateShortCut "$DESKTOP\WCM Commander.lnk" "$INSTDIR\" "" "$INSTDIR\small.ico"
 
 ;  CreateShortCut "$DESKTOP\Asteroids.lnk" "$INSTDIR\Launcher2.exe"
 SectionEnd
@@ -109,8 +109,8 @@ SectionEnd
 ; Uninstaller
 
 Function un.onInit
-	MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "Are you sure you want to completely remove WCM Commander and all of its components?" IDYES +2
-	Abort
+    MessageBox MB_ICONQUESTION|MB_YESNO|MB_DEFBUTTON2 "Are you sure you want to completely remove WCM Commander and all of its components?" IDYES +2
+    Abort
 FunctionEnd
 
 Section "Uninstall"

@@ -67,10 +67,10 @@ HelpWin@style-bold { color: 0x8080; }
 HelpWin { background:  0xF8F8F8; }
 
 Viewer { background:0xF8F8F8 ; color:0x000000; ctrl-color:0xFF0000; 
-	makr-color:	0x0; mark-background: 0xFFFFFF; line-color:0x800000; 
-	hid: 0xD0D0D0; load-background:	0xD00000; load-color: 0xFF;}
+    makr-color:	0x0; mark-background: 0xFFFFFF; line-color:0x800000; 
+    hid: 0xD0D0D0; load-background:	0xD00000; load-color: 0xFF;}
 Editor { background:0xF8F8F8 ; color:0x000000; mark-background: 0x800000; mark-color: 0xFFFFFF; cursor-color: 0xFF0000; 
-	DEF:0; KEYWORD:0xFF0000; COMMENT:0xA0A0A0; STRING:0x808000; PRE:0x008000; NUM:0x000080; OPER:0x000080; ATTN:0x0000FF; }
+    DEF:0; KEYWORD:0xFF0000; COMMENT:0xA0A0A0; STRING:0x808000; PRE:0x008000; NUM:0x000080; OPER:0x000080; ATTN:0x0000FF; }
 StringWin { color: 0; background: 0xD8E9EC; }
 EditorHeadWin, ViewerHeadWin { color: 0; background: 0xD8E9EC; prefix-color:0x808000; cs-color:0x0000FF;}
 

@@ -274,8 +274,8 @@ static const char * xpm16x16_Edit[] = {
 " .tl888i.>$.4.  ",
 " .tkkjj.+..h3.  ",
 " .ti6g6..ggf2.  ",
-	//" .thhgggffee1.  ",
-	//" .tgfffeeddd}.  ",
+    //" .thhgggffee1.  ",
+    //" .tgfffeeddd}.  ",
 " .6111||}}}}:.  ",
 "  ...........   ",
 "                "
@@ -359,8 +359,8 @@ static const char * xpm16x16_Move[] = {
 " ......;$.kkkk8.",
 "   .tl.$.kkkjj:.",
 "   .tk..iiiiih_.",
-	//"   .tj.iiihhgg(.",
-	//"   .tihhhggfff^.",
+    //"   .tj.iiihhgg(.",
+    //"   .tihhhggfff^.",
 "   .0(((//^^^^~#",
 "    ........... ",
 "                "
@@ -549,8 +549,8 @@ static const char * xpm16x16_Search[] = {
 " .um>&_1*-8j1.  ",
 " .ukh,..$..7|.  ",
 " .ujjiih7...^.  ",
-	//" .uhfffff:....  ",
-	//" .uggfffee(...  ",
+    //" .uhfffff:....  ",
+    //" .uggfffee(...  ",
 " .ufeeeddcc({.  ",
 " .2}}}[[<<<<~.  ",
 "  ...........   ",
@@ -561,23 +561,23 @@ static const char * xpm16x16_Search[] = {
 
 void SetCmdIcons()
 {
-	cicon::SetCmdIcon(CMD_OK, xpm16x16_Ok);
-	cicon::SetCmdIcon(ID_HELP, xpm16x16_Help);
-	cicon::SetCmdIcon(ID_DELETE, xpm16x16_Delete);
-	cicon::SetCmdIcon(ID_QUIT, xpm16x16_Quit);
-	cicon::SetCmdIcon(ID_COPY, xpm16x16_Copy);
-	cicon::SetCmdIcon(ID_EDIT, xpm16x16_Edit);
-	cicon::SetCmdIcon(ID_MOVE, xpm16x16_Move);
-	cicon::SetCmdIcon(ID_SAVE, xpm16x16_Save);
-	cicon::SetCmdIcon(ID_SEARCH_TEXT, xpm16x16_Search);
-	cicon::SetCmdIcon(ID_DEV_HOME, xpm16x16_Home);
-	cicon::SetCmdIcon(ID_REFRESH, reload_xpm);
-	cicon::SetCmdIcon(ID_CTRL_O, panel_open_close_xpm);
-	cicon::SetCmdIcon(ID_SEARCH_2, find_xpm);
-	cicon::SetCmdIcon(ID_FOLDER_SHORTCUTS, flag_red_xpm);
-	cicon::SetCmdIcon(ID_HISTORY, hourglass_xpm);
-	cicon::SetCmdIcon(ID_PANEL_EQUAL, stock_equals_xpm);
-	cicon::SetCmdIcon(ID_UNDO, xpm16x16_Undo);
-	cicon::SetCmdIcon(ID_REDO, xpm16x16_Redo);
-	cicon::SetCmdIcon(ID_REPLACE_TEXT,xpm16x16_Replace);
+    cicon::SetCmdIcon(CMD_OK, xpm16x16_Ok);
+    cicon::SetCmdIcon(ID_HELP, xpm16x16_Help);
+    cicon::SetCmdIcon(ID_DELETE, xpm16x16_Delete);
+    cicon::SetCmdIcon(ID_QUIT, xpm16x16_Quit);
+    cicon::SetCmdIcon(ID_COPY, xpm16x16_Copy);
+    cicon::SetCmdIcon(ID_EDIT, xpm16x16_Edit);
+    cicon::SetCmdIcon(ID_MOVE, xpm16x16_Move);
+    cicon::SetCmdIcon(ID_SAVE, xpm16x16_Save);
+    cicon::SetCmdIcon(ID_SEARCH_TEXT, xpm16x16_Search);
+    cicon::SetCmdIcon(ID_DEV_HOME, xpm16x16_Home);
+    cicon::SetCmdIcon(ID_REFRESH, reload_xpm);
+    cicon::SetCmdIcon(ID_CTRL_O, panel_open_close_xpm);
+    cicon::SetCmdIcon(ID_SEARCH_2, find_xpm);
+    cicon::SetCmdIcon(ID_FOLDER_SHORTCUTS, flag_red_xpm);
+    cicon::SetCmdIcon(ID_HISTORY, hourglass_xpm);
+    cicon::SetCmdIcon(ID_PANEL_EQUAL, stock_equals_xpm);
+    cicon::SetCmdIcon(ID_UNDO, xpm16x16_Undo);
+    cicon::SetCmdIcon(ID_REDO, xpm16x16_Redo);
+    cicon::SetCmdIcon(ID_REPLACE_TEXT,xpm16x16_Replace);
 }

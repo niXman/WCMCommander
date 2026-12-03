@@ -8,166 +8,166 @@
 
 bool accmask_nocase( const unicode_t* name, const unicode_t* mask )
 {
-	if ( !*mask )
-	{
-		return *name == 0;
-	}
+    if ( !*mask )
+    {
+        return *name == 0;
+    }
 
-	while ( true )
-	{
-		switch ( *mask )
-		{
-			case 0:
-				return *name == 0;
+    while ( true )
+    {
+        switch ( *mask )
+        {
+            case 0:
+                return *name == 0;
 
-			case '?':
-				break;
+            case '?':
+                break;
 
-			case '*':
-				while ( *mask == '*' ) { mask++; }
+            case '*':
+                while ( *mask == '*' ) { mask++; }
 
-				if ( !*mask ) { return true; }
+                if ( !*mask ) { return true; }
 
-				for ( ; *name; name++ )
-					if ( accmask_nocase( name, mask ) )
-					{
-						return true;
-					}
+                for ( ; *name; name++ )
+                    if ( accmask_nocase( name, mask ) )
+                    {
+                        return true;
+                    }
 
-				return false;
+                return false;
 
-			default:
-				if ( UnicodeLC( *name ) != UnicodeLC( *mask ) )
-				{
-					return false;
-				}
-		}
+            default:
+                if ( UnicodeLC( *name ) != UnicodeLC( *mask ) )
+                {
+                    return false;
+                }
+        }
 
-		name++;
-		mask++;
-	}
+        name++;
+        mask++;
+    }
 }
 
 bool accmask( const unicode_t* name, const unicode_t* mask )
 {
-	if ( !*mask )
-	{
-		return *name == 0;
-	}
+    if ( !*mask )
+    {
+        return *name == 0;
+    }
 
-	while ( true )
-	{
-		switch ( *mask )
-		{
-			case 0:
-				return *name == 0;
+    while ( true )
+    {
+        switch ( *mask )
+        {
+            case 0:
+                return *name == 0;
 
-			case '?':
-				break;
+            case '?':
+                break;
 
-			case '*':
-				while ( *mask == '*' ) { mask++; }
+            case '*':
+                while ( *mask == '*' ) { mask++; }
 
-				if ( !*mask ) { return true; }
+                if ( !*mask ) { return true; }
 
-				for ( ; *name; name++ )
-					if ( accmask( name, mask ) )
-					{
-						return true;
-					}
+                for ( ; *name; name++ )
+                    if ( accmask( name, mask ) )
+                    {
+                        return true;
+                    }
 
-				return false;
+                return false;
 
-			default:
-				if ( *name != *mask )
-				{
-					return false;
-				}
-		}
+            default:
+                if ( *name != *mask )
+                {
+                    return false;
+                }
+        }
 
-		name++;
-		mask++;
-	}
+        name++;
+        mask++;
+    }
 }
 
 clMultimaskSplitter::clMultimaskSplitter( const std::vector<unicode_t>& MultiMask )
-	: m_MultiMask( MultiMask )
-	, m_CurrentPos( 0 )
+    : m_MultiMask( MultiMask )
+    , m_CurrentPos( 0 )
 {}
 
 bool clMultimaskSplitter::HasNextMask() const
 {
-	return m_CurrentPos < m_MultiMask.size();
+    return m_CurrentPos < m_MultiMask.size();
 }
 
 std::vector<unicode_t> clMultimaskSplitter::GetNextMask()
 {
-	size_t Next = m_CurrentPos;
+    size_t Next = m_CurrentPos;
 
-	// find the nearest ','
-	while ( Next < m_MultiMask.size() && m_MultiMask[Next] != ',' ) { Next++; }
+    // find the nearest ','
+    while ( Next < m_MultiMask.size() && m_MultiMask[Next] != ',' ) { Next++; }
 
-	if ( m_CurrentPos == Next ) { return std::vector<unicode_t>(); }
+    if ( m_CurrentPos == Next ) { return std::vector<unicode_t>(); }
 
-	std::vector<unicode_t> Result( m_MultiMask.begin() + m_CurrentPos, m_MultiMask.begin() + Next );
+    std::vector<unicode_t> Result( m_MultiMask.begin() + m_CurrentPos, m_MultiMask.begin() + Next );
 
-	if ( Next < m_MultiMask.size() && m_MultiMask[Next] == ',' )
-	{
-		// skip ','
-		Next++;
+    if ( Next < m_MultiMask.size() && m_MultiMask[Next] == ',' )
+    {
+        // skip ','
+        Next++;
 
-		// and trailing spaces
-		while ( Next < m_MultiMask.size() && m_MultiMask[Next] <= ' ' ) { Next++; }
-	}
+        // and trailing spaces
+        while ( Next < m_MultiMask.size() && m_MultiMask[Next] <= ' ' ) { Next++; }
+    }
 
-	m_CurrentPos = Next;
+    m_CurrentPos = Next;
 
-	Result.push_back( 0 );
+    Result.push_back( 0 );
 
-	return Result;
+    return Result;
 }
 
 bool clMultimaskSplitter::CheckAndFetchAllMasks( const unicode_t* FileName )
 {
-	m_CurrentPos = 0;
+    m_CurrentPos = 0;
 
-	while ( HasNextMask() )
-	{
-		if (
+    while ( HasNextMask() )
+    {
+        if (
 #if defined( _WIN32 ) || defined( __APPLE__ )
-		   accmask_nocase
+           accmask_nocase
 #else
-		   accmask
+           accmask
 #endif
-		   ( FileName, GetNextMask().data() ) )
-		{
-			return true;
-		}
-	}
+           ( FileName, GetNextMask().data() ) )
+        {
+            return true;
+        }
+    }
 
-	return false;
+    return false;
 }
 
 bool clMultimaskSplitter::CheckAndFetchAllMasks_NoCase( const unicode_t* FileName )
 {
-	m_CurrentPos = 0;
+    m_CurrentPos = 0;
 
-	while ( HasNextMask() )
-	{
-		if ( accmask_nocase( FileName, GetNextMask().data() ) ) { return true; }
-	}
+    while ( HasNextMask() )
+    {
+        if ( accmask_nocase( FileName, GetNextMask().data() ) ) { return true; }
+    }
 
-	return false;
+    return false;
 }
 
 bool clMultimaskSplitter::CheckAndFetchAllMasks_Case( const unicode_t* FileName )
 {
-	m_CurrentPos = 0;
+    m_CurrentPos = 0;
 
-	while ( HasNextMask() )
-	{
-		if ( accmask( FileName, GetNextMask().data() ) ) { return true; }
-	}
+    while ( HasNextMask() )
+    {
+        if ( accmask( FileName, GetNextMask().data() ) ) { return true; }
+    }
 
-	return false;
+    return false;
 }

@@ -178,11 +178,11 @@ BEGIN
             VALUE "Comments", "\0"
             VALUE "CompanyName", "http://wcm.linderdaum.com\0"
             VALUE "FileDescription", "WCM Commander\0"
-		      VALUE "FileVersion", "0.20.0\0"
-		      VALUE "ProductVersion", "0.20.0\0"
-		      VALUE "OriginalFilename", "wcm.exe\0"
-		      VALUE "ProductName", "WCM Commander\0"
-				VALUE "LegalCopyright", "Sergey Kosarevsky, 2014-2015\0"
+              VALUE "FileVersion", "0.20.0\0"
+              VALUE "ProductVersion", "0.20.0\0"
+              VALUE "OriginalFilename", "wcm.exe\0"
+              VALUE "ProductName", "WCM Commander\0"
+                VALUE "LegalCopyright", "Sergey Kosarevsky, 2014-2015\0"
         END
     END
     BLOCK "VarFileInfo"

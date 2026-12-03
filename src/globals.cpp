@@ -21,8 +21,8 @@
 
 namespace wal
 {
-	Mutex cicon::iconCopyMutex;
-	Mutex cicon::iconListMutex;
+    Mutex cicon::iconCopyMutex;
+    Mutex cicon::iconListMutex;
 }
 
 cicon PanelWin::folderIcon(xpm16x16_Folder, PANEL_ICON_SIZE, PANEL_ICON_SIZE);
@@ -36,20 +36,4 @@ cicon PanelWin::runIcon(xpm16x16_Run, PANEL_ICON_SIZE, PANEL_ICON_SIZE);
 
 // All globals, which are sensitive to initialization/destruction order, should be defined ABOVE
 
-clWcmConfig g_WcmConfig;
 
-clPtr<cfont> g_PanelFont;
-clPtr<cfont> g_ViewerFont;
-clPtr<cfont> g_EditorFont;
-clPtr<cfont> g_DialogFont;
-clPtr<cfont> g_TerminalFont;
-clPtr<cfont> g_HelpTextFont;
-clPtr<cfont> g_HelpBoldFont;
-clPtr<cfont> g_HelpHeadFont;
-
-bool g_DebugKeyboard = false;
-int  g_LoadCurrentDir = -1; // -1 = autodetect (i.e. load if launched from terminal), 0 = do not load, 1 = load
-
-clEnvironment g_Env;
-
-NCWin* g_MainWin = nullptr;

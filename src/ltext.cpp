@@ -14,193 +14,193 @@ static std::unordered_map< std::string, std::string > lText;
 
 const char* LText( const char* index )
 {
-	const auto i = lText.find( index );
+    const auto i = lText.find( index );
 
-	if ( i == lText.end() ) { return index; }
+    if ( i == lText.end() ) { return index; }
 
-	std::string* p = &( i->second );
+    std::string* p = &( i->second );
 
-	return p->data() ? p->data() : index;
+    return p->data() ? p->data() : index;
 }
 
 const char* LText( const char* index, const char* def )
 {
-	const auto i = lText.find( index );
+    const auto i = lText.find( index );
 
-	if ( i == lText.end() ) { return def; }
+    if ( i == lText.end() ) { return def; }
 
-	std::string* p = &( i->second );
+    std::string* p = &( i->second );
 
-	return p->data() ? p->data() : def;
+    return p->data() ? p->data() : def;
 }
 
 inline char* SS( char* s )
 {
-	while ( *s > 0 && *s <= 0x20 ) { s++; }
+    while ( *s > 0 && *s <= 0x20 ) { s++; }
 
-	return s;
+    return s;
 }
 
 static bool AddStr( ccollect<char, 0x100>* a, char* s )
 {
-	while ( true )
-	{
-		s = SS( s );
+    while ( true )
+    {
+        s = SS( s );
 
-		switch ( *s )
-		{
-			case 0:
-				return true;
+        switch ( *s )
+        {
+            case 0:
+                return true;
 
-			case '"':
-			{
-				s++;
+            case '"':
+            {
+                s++;
 
-				while ( true )
-				{
-					if ( !*s || *s == '"' ) { break; }
+                while ( true )
+                {
+                    if ( !*s || *s == '"' ) { break; }
 
-					char c;
+                    char c;
 
-					if ( *s == '\\' && s[1] )
-					{
-						switch ( s[1] )
-						{
-							case 'n':
-								c = '\n';
-								break;
+                    if ( *s == '\\' && s[1] )
+                    {
+                        switch ( s[1] )
+                        {
+                            case 'n':
+                                c = '\n';
+                                break;
 
-							case 'r':
-								c = '\r';
-								break;
+                            case 'r':
+                                c = '\r';
+                                break;
 
-							case 't':
-								c = '\t';
-								break;
+                            case 't':
+                                c = '\t';
+                                break;
 
-							default:
-								c = s[1];
-								break;
-						};
+                            default:
+                                c = s[1];
+                                break;
+                        };
 
-						s += 2;
-					}
-					else
-					{
-						c = *s;
-						s++;
-					}
+                        s += 2;
+                    }
+                    else
+                    {
+                        c = *s;
+                        s++;
+                    }
 
-					a->append( c );
-				}
+                    a->append( c );
+                }
 
-				if ( *s != '"' ) { return false; }
+                if ( *s != '"' ) { return false; }
 
-				s++;
-			}
-			break;
+                s++;
+            }
+            break;
 
-			case '#':
-				return true;
+            case '#':
+                return true;
 
-			default:
-				return false;
-		}
-	};
+            default:
+                return false;
+        }
+    };
 }
 
 
 static void Add( ccollect<char, 0x100>& id, ccollect<char, 0x100>& txt )
 {
-	if ( id.count() > 0 && txt.count() > 0 )
-	{
-		id.append( 0 );
-		txt.append( 0 );
-		lText[id.ptr()] = std::string( txt.ptr() );
-	}
+    if ( id.count() > 0 && txt.count() > 0 )
+    {
+        id.append( 0 );
+        txt.append( 0 );
+        lText[id.ptr()] = std::string( txt.ptr() );
+    }
 
-	id.clear();
-	txt.clear();
+    id.clear();
+    txt.clear();
 }
 
 bool LTextLoad( sys_char_t* fileName )
 {
-	try
-	{
-		BFile f;
-		f.Open( fileName );
-		char buf[4096];
-		ccollect<char, 0x100> id;
-		ccollect<char, 0x100> txt;
+    try
+    {
+        BFile f;
+        f.Open( fileName );
+        char buf[4096];
+        ccollect<char, 0x100> id;
+        ccollect<char, 0x100> txt;
 
-		int mode = -1;
+        int mode = -1;
 
-		while ( f.GetStr( buf, sizeof( buf ) ) )
-		{
-			char* s = buf;
+        while ( f.GetStr( buf, sizeof( buf ) ) )
+        {
+            char* s = buf;
 
-			s = SS( s );
+            s = SS( s );
 
-			if ( *s == '#' ) { continue; }
+            if ( *s == '#' ) { continue; }
 
-			if ( !*s )
-			{
-				Add( id, txt );
-				mode = -1;
-				continue;
-			};
+            if ( !*s )
+            {
+                Add( id, txt );
+                mode = -1;
+                continue;
+            };
 
-			if ( s[0] == 'i' && s[1] == 'd' )
-			{
-				mode = 0;
-				s = SS( s + 2 );
-				id.clear();
-				txt.clear();
+            if ( s[0] == 'i' && s[1] == 'd' )
+            {
+                mode = 0;
+                s = SS( s + 2 );
+                id.clear();
+                txt.clear();
 
-				if ( !AddStr( &id, s ) ) { id.clear(); }
+                if ( !AddStr( &id, s ) ) { id.clear(); }
 
-				continue;
-			}
+                continue;
+            }
 
-			if ( s[0] == 't' && s[1] == 'x' && s[2] == 't' )
-			{
-				mode = 1;
-				s = SS( s + 3 );
-				txt.clear();
+            if ( s[0] == 't' && s[1] == 'x' && s[2] == 't' )
+            {
+                mode = 1;
+                s = SS( s + 3 );
+                txt.clear();
 
-				if ( !AddStr( &txt, s ) ) { id.clear(); }
+                if ( !AddStr( &txt, s ) ) { id.clear(); }
 
-				continue;
-			}
+                continue;
+            }
 
-			if ( s[0] == '"' )
-			{
-				switch ( mode )
-				{
-					case 0:
-						if ( !AddStr( &id, s ) ) { id.clear(); }
+            if ( s[0] == '"' )
+            {
+                switch ( mode )
+                {
+                    case 0:
+                        if ( !AddStr( &id, s ) ) { id.clear(); }
 
-						break;
+                        break;
 
-					case 1:
-						if ( !AddStr( &txt, s ) ) { id.clear(); }
+                    case 1:
+                        if ( !AddStr( &txt, s ) ) { id.clear(); }
 
-						break;
-						//else - ignored
-				};
+                        break;
+                        //else - ignored
+                };
 
-				continue;
-			}
-		}
+                continue;
+            }
+        }
 
-		Add( id, txt );
+        Add( id, txt );
 
-	}
-	catch ( cexception* ex )
-	{
-		ex->destroy();
-		return false;
-	}
+    }
+    catch ( cexception* ex )
+    {
+        ex->destroy();
+        return false;
+    }
 
-	return true;
+    return true;
 }

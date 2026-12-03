@@ -87,10 +87,10 @@ HelpWin@style-bold { color: 0x362b00; }
 HelpWin { background: 0xe3f6fd; }
 
 Viewer { background: 0x362b00; color: 0xa1a193; ctrl-color: 0xa1a193;
-	makr-color: 0x362b00; mark-background: 0xe3f6fd; line-color: 0xd5e8ee;
-	hid: 0x423607; load-background: 0x423607; load-color: 0x2f32dc; }
+    makr-color: 0x362b00; mark-background: 0xe3f6fd; line-color: 0xd5e8ee;
+    hid: 0x423607; load-background: 0x423607; load-color: 0x2f32dc; }
 Editor { background: 0x362b00; color: 0x969483; mark-background: 0xa1a193; mark-color: 0x362b00; cursor-color: 0xe3f6fd;
-	DEF: 0x969483; KEYWORD: 0xd28b26; COMMENT: 0x837b65; STRING: 0x0089b5; PRE: 0x164bcb; NUM: 0xd28b26; OPER: 0xc4716c; ATTN: 0x2f32dc; }
+    DEF: 0x969483; KEYWORD: 0xd28b26; COMMENT: 0x837b65; STRING: 0x0089b5; PRE: 0x164bcb; NUM: 0xd28b26; OPER: 0xc4716c; ATTN: 0x2f32dc; }
 StringWin { color: 0xa1a193; background: 0x362b00; }
 EditorHeadWin, ViewerHeadWin { color: 0xa1a193; background: 0x423607; prefix-color: 0xe3f6fd; cs-color: 0xe3f6fd;}
 

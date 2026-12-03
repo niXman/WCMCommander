@@ -10,17 +10,17 @@
 
 class StrConfig: public iIntrusiveCounter
 {
-	wal::cstrhash<std::string > varHash;
+    wal::cstrhash<std::string > varHash;
 public:
-	StrConfig();
-	bool Load( const char* s );
-	std::vector<char> GetConfig();
-	void Set( const char* name, const char* value );
-	void Set( const char* name, int value );
+    StrConfig();
+    bool Load( const char* s );
+    std::vector<char> GetConfig();
+    void Set( const char* name, const char* value );
+    void Set( const char* name, int value );
 
-	const char* GetStrVal( const char* name );
-	int GetIntVal( const char* name ); //<0 - not found
+    const char* GetStrVal( const char* name );
+    int GetIntVal( const char* name ); //<0 - not found
 
-	void Clear();
-	~StrConfig();
+    void Clear();
+    ~StrConfig();
 };

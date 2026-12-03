@@ -14,10 +14,10 @@
 void LoadViewHistory();
 void SaveViewHistory();
 
-int GetCreateFileViewPosHistory( clPtr<FS>* Fs, FSPath* Path );
-void UpdateFileViewPosHistory( const unicode_t* Name, const int Pos );
+int GetCreateFileViewPosHistory( clPtr<FS>* Fs, FSPath* Path, bool savePos );
+void UpdateFileViewPosHistory( const unicode_t* Name, const int Pos, bool savePos );
 
-bool GetCreateFileEditPosHistory( clPtr<FS>* Fs, FSPath* Path, sEditorScrollCtx& Ctx );
-void UpdateFileEditPosHistory( const unicode_t* Name, const sEditorScrollCtx& Ctx );
+bool GetCreateFileEditPosHistory( clPtr<FS>* Fs, FSPath* Path, sEditorScrollCtx& Ctx, bool savePos );
+void UpdateFileEditPosHistory( const unicode_t* Name, const sEditorScrollCtx& Ctx, bool savePos );
 
 bool ViewHistoryDlg( NCDialogParent* Parent, clPtr<FS>* Fs, FSPath* Path, bool* IsEdit );

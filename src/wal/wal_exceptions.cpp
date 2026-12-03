@@ -12,107 +12,101 @@
 #include <new.h>
 #else
 #include <new>
-using namespace std;
 #endif
 #endif
 
 #include "wal.h"
-#include <stdio.h>
-#include <string.h>
-#include <stdarg.h>
-#include <errno.h>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <cerrno>
 
 
 namespace wal
 {
 
+    void cexception::destroy()
+    {
+        delete this;
+    }
 
-#ifdef _WIN32
-#  define vsnprintf _vsnprintf
-#endif
+    const char* cexception::message()
+    {
+        return "exception";
+    }
 
-	void cexception::destroy()
-	{
-		delete this;
-	}
+    cexception::~cexception() { }
 
-	const char* cexception::message()
-	{
-		return "exception";
-	}
+    const char* cstop_exception::message() { return "stop"; }
+    cstop_exception::~cstop_exception() {}
 
-	cexception::~cexception() { }
+    cmsg::cmsg( const char* s )
+    {
+        if ( !s ) { return; }
 
-	const char* cstop_exception::message() { return "stop"; }
-	cstop_exception::~cstop_exception() {}
+        _msg.resize( std::strlen( s ) + 1 );
+        std::strcpy( _msg.data(), s );
+    }
 
-	cmsg::cmsg( const char* s )
-	{
-		if ( !s ) { return; }
+    const char* cmsg::message()
+    {
+        return _msg.data() ? _msg.data() : "<?>";
+    }
 
-		_msg.resize( strlen( s ) + 1 );
-		strcpy( _msg.data(), s );
-	}
+    cmsg::~cmsg() {}
 
-	const char* cmsg::message()
-	{
-		return _msg.data() ? _msg.data() : "<?>";
-	}
-
-	cmsg::~cmsg() {}
-
-	void throw_stop()
-	{
-		throw  new cstop_exception();
-	}
+    void throw_stop()
+    {
+        throw  new cstop_exception();
+    }
 
 
 #define MAXMSGSTR 4096
-	void throw_msg( const char* format, ... )
-	{
-		char buf[MAXMSGSTR];
-		va_list ap;
-		va_start( ap, format );
-		vsnprintf( buf, MAXMSGSTR, format, ap );
-		va_end( ap );
-		cmsg* p = new cmsg( buf );
-		throw p;
-	}
+    void throw_msg( const char* format, ... )
+    {
+        char buf[MAXMSGSTR];
+        va_list ap;
+        va_start( ap, format );
+        std::vsnprintf( buf, MAXMSGSTR, format, ap );
+        va_end( ap );
+        cmsg* p = new cmsg( buf );
+        throw p;
+    }
 
-	csyserr::csyserr( int _code, const char* msg )
-		: cmsg( msg )
-	{
-		code = _code;
-	}
+    csyserr::csyserr( int _code, const char* msg )
+        : cmsg( msg )
+    {
+        code = _code;
+    }
 
-	csyserr::~csyserr() {}
+    csyserr::~csyserr() {}
 
-	void throw_syserr( int err, const char* format, ... )
-	{
-		char buf[MAXMSGSTR * 2] = "";
+    void throw_syserr( int err, const char* format, ... )
+    {
+        char buf[MAXMSGSTR * 2] = "";
 
-		if ( err == 0 ) { err = get_sys_error(); }
+        if ( err == 0 ) { err = get_sys_error(); }
 
-		if ( format != NULL )
-		{
-			va_list ap;
-			va_start( ap, format );
-			vsnprintf( buf, MAXMSGSTR, format, ap );
-			va_end( ap );
-		};
+        if ( format != NULL )
+        {
+            va_list ap;
+            va_start( ap, format );
+            std::vsnprintf( buf, MAXMSGSTR, format, ap );
+            va_end( ap );
+        };
 
-		strncat( buf, " (", MAXMSGSTR );
+        std::strncat( buf, " (", MAXMSGSTR );
 
-		strncat( buf, sys_error_utf8( err ).data(), MAXMSGSTR );
+        std::strncat( buf, sys_error_utf8( err ).data(), MAXMSGSTR );
 
-		strncat( buf, ")", MAXMSGSTR );
+        std::strncat( buf, ")", MAXMSGSTR );
 
-		buf[MAXMSGSTR - 1] = 0;
+        buf[MAXMSGSTR - 1] = 0;
 
-		csyserr* p = new csyserr( err, buf );
+        csyserr* p = new csyserr( err, buf );
 
-		throw p;
-	}
+        throw p;
+    }
 
 
 }; //namespace wal

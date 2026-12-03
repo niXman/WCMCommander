@@ -156,7 +156,7 @@ static char uiDefaultWcmRules[] =
 
 
 #ifdef _WIN32
-std::string STYLES_PATH = unicode_to_utf8_string( GetAppPath().data() ) + "\\styles\\";
+std::string STYLES_PATH = unicode_to_utf8_string( GetSharePath().data() ) + "styles\\";
 #else
 std::string STYLES_PATH = UNIX_CONFIG_DIR_PATH "/styles/";
 #endif
@@ -187,7 +187,7 @@ std::vector<std::string> GetColorStyles()
    }
    else
    {
-      fprintf( stderr, "error:%s\n", fs.StrError( err ).GetUtf8() );
+      std::fprintf( stderr, "error:%s\n", fs.StrError( err ).GetUtf8() );
    }
    return styleNames;
 }
@@ -200,7 +200,7 @@ void SetDefaultColorStyle( )
    }
    catch ( cexception* ex )
    {
-      fprintf( stderr, "error:%s\n", ex->message() );
+      std::fprintf( stderr, "error:%s\n", ex->message() );
       ex->destroy();
    }
 }
@@ -215,7 +215,7 @@ void SetColorStyle( const std::string& style )
    catch ( cexception* ex )
    {
       if(style.length()>0)
-         fprintf( stderr, "%s\n", ex->message() );
+         std::fprintf( stderr, "%s\n", ex->message() );
       ex->destroy();
 
       SetDefaultColorStyle();

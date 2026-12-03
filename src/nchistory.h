@@ -44,22 +44,22 @@ void AddFieldTextToHistory( const char* FieldName, const unicode_t* Txt );
 class NCHistory
 {
 public:
-	NCHistory(): m_List(), m_Current( -1 ) {}
-	~NCHistory() {}
+    NCHistory(): m_List(), m_Current( -1 ) {}
+    ~NCHistory() {}
 
-	void Clear();
-	void Put( const unicode_t* str );
-	void DeleteAll( const unicode_t* Str );
+    void Clear();
+    void Put( const unicode_t* str );
+    void DeleteAll( const unicode_t* Str );
 
-	size_t Count() const;
-	const unicode_t* operator[] ( size_t n );
+    size_t Count() const;
+    const unicode_t* operator[] ( size_t n );
 
-	const unicode_t* Prev();
-	const unicode_t* Next();
+    const unicode_t* Prev();
+    const unicode_t* Next();
 
-	void ResetToLast() { m_Current = -1; }
+    void ResetToLast() { m_Current = -1; }
 
 private:
-	HistCollect_t m_List;
-	int m_Current;
+    HistCollect_t m_List;
+    int m_Current;
 };

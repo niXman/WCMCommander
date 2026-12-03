@@ -4,85 +4,98 @@
  * wcm@linderdaum.com
  */
 
-#include "globals.h"
+#include "ncfonts.h"
 #include "wcm-config.h"
 
-inline void IFE( clPtr<cfont>* p, const char* fontUri )
+namespace
 {
-	if ( !p->ptr() && fontUri && fontUri[0] )
-	{
-		*p = cfont::New( fontUri );
-	}
+
+void IFE( clPtr<cfont>* p, const char* fontUri )
+{
+    if ( !p->ptr() && fontUri && fontUri[0] )
+    {
+        *p = cfont::New( fontUri );
+    }
 }
 
-void InitFonts()
+} // anon ns
+
+void clNcFonts::Init( const clWcmConfig& config )
 {
-	g_PanelFont = nullptr;
-	g_ViewerFont = nullptr;
-	g_EditorFont = nullptr;
-	g_DialogFont = nullptr;
-	g_TerminalFont = nullptr;
-	g_HelpTextFont = nullptr;
-	g_HelpBoldFont = nullptr;
-	g_HelpHeadFont = nullptr;
+    panel = nullptr;
+    viewer = nullptr;
+    editor = nullptr;
+    dialog = nullptr;
+    terminal = nullptr;
+    helpText = nullptr;
+    helpBold = nullptr;
+    helpHead = nullptr;
 
-	IFE( &g_PanelFont,   g_WcmConfig.panelFontUri.data() );
+    IFE( &panel, config.panelFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_PanelFont, "-120:Consolas:FN" );
+    IFE( &panel, "-120:Consolas:FN" );
 #else
-	IFE( &g_PanelFont, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
+    IFE( &panel, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
 #endif
 
-	IFE( &g_DialogFont, g_WcmConfig.dialogFontUri.data() );
+    IFE( &dialog, config.dialogFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_DialogFont, "-120:Consolas:FN" );
+    IFE( &dialog, "-120:Consolas:FN" );
 #else
-	IFE( &g_DialogFont, "-*-fixed-bold-r-*-*-*-120-*-*-*-*-iso10646-*" );
+    IFE( &dialog, "-*-fixed-bold-r-*-*-*-120-*-*-*-*-iso10646-*" );
 #endif
 
-
-	IFE( &g_ViewerFont, g_WcmConfig.viewerFontUri.data() );
+    IFE( &viewer, config.viewerFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_ViewerFont, "-120:Consolas:FN" );
+    IFE( &viewer, "-120:Consolas:FN" );
 #else
-	IFE( &g_ViewerFont, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
+    IFE( &viewer, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
 #endif
 
-
-	IFE( &g_EditorFont, g_WcmConfig.editorFontUri.data() );
+    IFE( &editor, config.editorFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_EditorFont, "-120:Consolas:FN" );
+    IFE( &editor, "-120:Consolas:FN" );
 #else
-	IFE( &g_EditorFont, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
+    IFE( &editor, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
 #endif
 
-	IFE( &g_TerminalFont, g_WcmConfig.terminalFontUri.data() );
+    IFE( &terminal, config.terminalFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_TerminalFont, "-120:Consolas:FN" );
+    IFE( &terminal, "-120:Consolas:FN" );
 #else
-	IFE( &g_TerminalFont, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
+    IFE( &terminal, "-*-fixed-medium-r-*-*-*-140-*-*-*-*-iso10646-*" );
 #endif
 
-	IFE( &g_HelpTextFont, g_WcmConfig.helpTextFontUri.data() );
+    IFE( &helpText, config.helpTextFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_HelpTextFont, "-120:Consolas:FN" );
+    IFE( &helpText, "-120:Consolas:FN" );
 #else
-	IFE( &g_HelpTextFont, "-*-fixed-medium-r-*-*-*-120-*-*-*-*-iso10646-*" );
+    IFE( &helpText, "-*-fixed-medium-r-*-*-*-120-*-*-*-*-iso10646-*" );
 #endif
 
-	IFE( &g_HelpBoldFont, g_WcmConfig.helpBoldFontUri.data() );
+    IFE( &helpBold, config.helpBoldFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_HelpBoldFont, "-120:Consolas:FN" );
+    IFE( &helpBold, "-120:Consolas:FN" );
 #else
-	IFE( &g_HelpBoldFont, "-*-fixed-bold-r-*-*-*-120-*-*-*-*-iso10646-*" );
+    IFE( &helpBold, "-*-fixed-bold-r-*-*-*-120-*-*-*-*-iso10646-*" );
 #endif
 
-	IFE( &g_HelpHeadFont, g_WcmConfig.helpHeadFontUri.data() );
+    IFE( &helpHead, config.helpHeadFontUri.data() );
 #ifdef _WIN32
-	IFE( &g_HelpHeadFont, "-120:Consolas:FN" );
+    IFE( &helpHead, "-120:Consolas:FN" );
 #else
-	IFE( &g_HelpHeadFont, "-*-fixed-medium-r-*-*-*-120-*-*-*-*-iso10646-*" );
+    IFE( &helpHead, "-*-fixed-medium-r-*-*-*-120-*-*-*-*-iso10646-*" );
 #endif
 }
 
-
+void clNcFonts::ImpToConfig( clWcmConfig& config ) const
+{
+    config.panelFontUri = panel.ptr() ? panel->uri() : "";
+    config.viewerFontUri = viewer.ptr() ? viewer->uri() : "";
+    config.editorFontUri = editor.ptr() ? editor->uri() : "";
+    config.dialogFontUri = dialog.ptr() ? dialog->uri() : "";
+    config.terminalFontUri = terminal.ptr() ? terminal->uri() : "";
+    config.helpTextFontUri = helpText.ptr() ? helpText->uri() : "";
+    config.helpBoldFontUri = helpBold.ptr() ? helpBold->uri() : "";
+    config.helpHeadFontUri = helpHead.ptr() ? helpHead->uri() : "";
+}

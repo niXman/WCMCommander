@@ -1,9 +1,26 @@
-CFLAGS_COMMON=-O2 -Wall -Wno-unknown-pragmas -Wno-sign-compare -D_FILE_OFFSET_BITS=64 -I ../libssh2 -I wal -I swl $(CFLAGS_FREETYPE)
+# Carbide MinGW sysroot: VARIANT=shared|static (same idea as carbide packs).
+VARIANT ?= shared
+ifeq ($(VARIANT),shared)
+CARBIDE_PREFIX ?= /carbide-x64/shared/prefix
+LIBSSH ?= $(CARBIDE_PREFIX)/lib/libssh2.dll.a
+LINK_RUNTIME ?= -static-libstdc++ -static-libgcc
+else ifeq ($(VARIANT),static)
+CARBIDE_PREFIX ?= /carbide-x64/static/prefix
+LIBSSH ?= -L$(CARBIDE_PREFIX)/lib -lssh2 -lssl -lcrypto -lz
+LINK_RUNTIME ?= -static
+else
+$(error VARIANT must be shared or static (got '$(VARIANT)'))
+endif
+
+CFLAGS_COMMON=-O2 -Wall -Wno-unknown-pragmas -Wno-sign-compare -D_FILE_OFFSET_BITS=64 \
+	-I $(CARBIDE_PREFIX)/include -I wal -I swl $(CFLAGS_FREETYPE)
 CFLAGS64= 
 CFLAGS32=  
 CFLAGS =  $(CFLAGS_COMMON)
 
-LIBS = -lgdi32 -lcomdlg32 -lws2_32 -lwsock32 -lmpr $(LIBSMB) $(LIBSSH) $(LIBFREETYPE)
+LIBS = $(LIBSMB) $(LIBFREETYPE) \
+	-lgdi32 -lcomdlg32 -lws2_32 -lwsock32 -lmpr -lcrypt32
+LIBS_SFTP = $(LIBSSH) -lgdi32 -lws2_32
 
 HW = \
 	src/wal/wal_tmpls.h \
@@ -63,7 +80,8 @@ HN = \
 	src/file-util.h \
 	src/file-exec.h \
 	src/plugin/plugin.h \
-	src/plugin/plugin-archive.h \
+	src/plugin/plugin_host.h \
+	src/plugin/wcm_plugin_abi.h \
 	src/nceditline.h \
 	src/fontdlg.h \
 	src/ncfonts.h \
@@ -78,10 +96,26 @@ HN = \
 	src/ltext.h
 
 CFLAGS += -I src -I src/wal -I src/swl -I src/vfs
+CFLAGS_SFTP = $(CFLAGS) -DLIBSSH2_EXIST
 
-COPTS += -I swl -static -lstdc++ -std=c++11 $(WINDOWS_TARGET)
+WINDOWS_TARGET ?= -mwindows
+COPTS += -I swl $(LINK_RUNTIME) -std=c++17 $(WINDOWS_TARGET)
 
-CC = gcc
+# Cross-friendly: env/cmdline CXX wins (sources are C++); else CC; else gcc.
+# Plain `CC = gcc` would ignore `CC=... make` from the environment.
+ifneq ($(filter environment command line,$(origin CXX)),)
+CC := $(CXX)
+else
+CC ?= gcc
+endif
+WINDRES ?= windres
+# If CC is a *-gcc cross tool, derive matching windres unless overridden.
+ifeq ($(origin WINDRES),file)
+CROSS_PREFIX := $(shell printf '%s' '$(CC)' | sed -n 's/g++$$//;s/c++$$//;s/gcc$$//;/-$$/p')
+ifneq ($(CROSS_PREFIX),)
+WINDRES := $(CROSS_PREFIX)windres
+endif
+endif
 
 # COPTS += -I swl -Wno-parentheses -fsanitize=address -g
 # -fsanitize=address -fsanitize=integer -fsanitize=thread -fsanitize=undefined
@@ -117,9 +151,9 @@ OBJS = \
 	$(OBJDIR)/panel_list.o \
 	$(OBJDIR)/search-dlg.o \
 	$(OBJDIR)/search-tools.o \
-	$(OBJDIR)/sftpdlg.o \
 	$(OBJDIR)/shell-tools.o \
 	$(OBJDIR)/shl.o \
+	$(OBJDIR)/fsprompt.o \
 	$(OBJDIR)/path-list.o \
 	$(OBJDIR)/folder-shortcuts.o \
 	$(OBJDIR)/folder-history.o \
@@ -128,7 +162,7 @@ OBJS = \
 	$(OBJDIR)/file-util.o \
 	$(OBJDIR)/file-exec.o \
 	$(OBJDIR)/plugin.o \
-	$(OBJDIR)/plugin-archive.o \
+	$(OBJDIR)/plugin_host.o \
 	$(OBJDIR)/nceditline.o \
 	$(OBJDIR)/smblogon.o \
 	$(OBJDIR)/strconfig.o \
@@ -157,7 +191,6 @@ OBJS = \
 	$(OBJDIR)/usermenu.o \
 	$(OBJDIR)/ux_util.o\
 	$(OBJDIR)/vfs-ftp.o \
-	$(OBJDIR)/vfs-sftp2.o \
 	$(OBJDIR)/vfs-smb.o \
 	$(OBJDIR)/vfs-tmp.o \
 	$(OBJDIR)/vfs-uri.o \
@@ -175,11 +208,20 @@ OBJS = \
 	$(OBJDIR)/wcm.res \
 	$(OBJDIR)/LUrlParser.o
 
-all:   $(OBJS) $(OBJDIR)/nc.o  $(OBJDIR)/panel.o 
-	$(CC) $(CFLAGS)  -o wcm -pipe   $(OBJDIR)/nc.o  $(OBJS) $(LIBS) $(COPTS)
+PLUGINDIR = plugins
+
+all: wcm.exe $(PLUGINDIR)/wcm_sftp.dll
+
+wcm.exe: $(OBJS) $(OBJDIR)/nc.o
+	$(CC) $(CFLAGS) -o wcm.exe -pipe $(OBJDIR)/nc.o $(OBJS) $(LIBS) $(COPTS) \
+		-Wl,--export-all-symbols \
+		-Wl,--exclude-libs=libgcc_eh.a \
+		-Wl,--exclude-libs=libgcc.a \
+		-Wl,--exclude-libs=libstdc++.a \
+		-Wl,--out-implib,$(OBJDIR)/libwcm.dll.a
 
 $(OBJDIR)/wcm.res: $(HW) $(HS) $(HN) src/wcm.rc
-	windres src/wcm.rc -O coff -o $(OBJDIR)/wcm.res
+	$(WINDRES) src/wcm.rc -O coff -o $(OBJDIR)/wcm.res
 
 $(OBJDIR)/LUrlParser.o: $(HW) $(HS) $(HN) src/urlparser/LUrlParser.cpp
 	$(CC) $(COPTS) -c $(CFLAGS) src/urlparser/LUrlParser.cpp -o $(OBJDIR)/LUrlParser.o
@@ -205,8 +247,20 @@ $(OBJDIR)/smblogon.o: $(HW) $(HS) $(HN) src/smblogon.cpp
 $(OBJDIR)/ftplogon.o: $(HW) $(HS) $(HN) src/ftplogon.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/ftplogon.cpp -o $(OBJDIR)/ftplogon.o
 	
+$(OBJDIR)/fsprompt.o: $(HW) $(HS) $(HN) src/fsprompt.cpp
+	$(CC) $(COPTS) -c $(CFLAGS) src/fsprompt.cpp -o $(OBJDIR)/fsprompt.o
+
 $(OBJDIR)/sftpdlg.o: $(HW) $(HS) $(HN) src/sftpdlg.cpp 
-	$(CC) $(COPTS) -c $(CFLAGS) src/sftpdlg.cpp -o $(OBJDIR)/sftpdlg.o
+	$(CC) $(COPTS) -c $(CFLAGS_SFTP) src/sftpdlg.cpp -o $(OBJDIR)/sftpdlg.o
+
+$(OBJDIR)/plugin-sftp.o: $(HW) $(HS) $(HN) src/plugin/plugin-sftp.cpp
+	$(CC) $(COPTS) -c $(CFLAGS_SFTP) src/plugin/plugin-sftp.cpp -o $(OBJDIR)/plugin-sftp.o
+
+$(PLUGINDIR)/wcm_sftp.dll: wcm.exe $(OBJDIR)/plugin-sftp.o $(OBJDIR)/sftpdlg.o $(OBJDIR)/vfs-sftp2.o
+	@mkdir -p $(PLUGINDIR)
+	$(CC) $(CFLAGS_SFTP) -shared -o $(PLUGINDIR)/wcm_sftp.dll -pipe \
+		$(OBJDIR)/plugin-sftp.o $(OBJDIR)/sftpdlg.o $(OBJDIR)/vfs-sftp2.o \
+		$(OBJDIR)/libwcm.dll.a $(LIBS_SFTP) $(COPTS)
 	
 $(OBJDIR)/ext-app-win.o: $(HW) $(HS) $(HN) src/ext-app-win.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/ext-app-win.cpp -o $(OBJDIR)/ext-app-win.o
@@ -262,8 +316,8 @@ $(OBJDIR)/file-exec.o: $(HW) $(HS) $(HN) src/file-exec.cpp
 $(OBJDIR)/plugin.o: $(HW) $(HS) $(HN) src/plugin/plugin.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin.cpp -o $(OBJDIR)/plugin.o
 
-$(OBJDIR)/plugin-archive.o: $(HW) $(HS) $(HN) src/plugin/plugin-archive.cpp 
-	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin-archive.cpp -o $(OBJDIR)/plugin-archive.o
+$(OBJDIR)/plugin_host.o: $(HW) $(HS) $(HN) src/plugin/plugin_host.cpp 
+	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin_host.cpp -o $(OBJDIR)/plugin_host.o
 
 $(OBJDIR)/nceditline.o: $(HW) $(HS) $(HN) src/nceditline.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/nceditline.cpp -o $(OBJDIR)/nceditline.o
@@ -333,7 +387,7 @@ $(OBJDIR)/vfs-sftp.o: $(HW) $(HS) $(HN) src/vfs/vfs-sftp.cpp
 	$(CC) $(COPTS) -c $(CFLAGS) src/vfs/vfs-sftp.cpp -o $(OBJDIR)/vfs-sftp.o
 
 $(OBJDIR)/vfs-sftp2.o: $(HW) $(HS) $(HN) src/vfs/vfs-sftp2.cpp 
-	$(CC) $(COPTS) -c $(CFLAGS) src/vfs/vfs-sftp2.cpp -o $(OBJDIR)/vfs-sftp2.o
+	$(CC) $(COPTS) -c $(CFLAGS_SFTP) src/vfs/vfs-sftp2.cpp -o $(OBJDIR)/vfs-sftp2.o
 		
 $(OBJDIR)/nchistory.o: $(HW) $(HS) $(HN) src/nchistory.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/nchistory.cpp -o $(OBJDIR)/nchistory.o

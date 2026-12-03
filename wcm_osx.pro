@@ -188,13 +188,13 @@ INCLUDEPATH += /opt/X11/include
 INCLUDEPATH += /usr/local/include
 
 macx: {
-	QMAKE_MACOSX_DEPLOYMENT_TARGET=10.9
-	QMAKE_CXXFLAGS += -mmacosx-version-min=10.9
-	QMAKE_CFLAGS += -mmacosx-version-min=10.9
-	QMAKE_LFLAGS += -mmacosx-version-min=10.9
-	QMAKE_MAC_SDK = macosx10.9
-	CMAKE_OSX_SYSROOT = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.9.sdk
-	CMAKE_SYSTEM_FRAMEWORK_PATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.9.sdk
+    QMAKE_MACOSX_DEPLOYMENT_TARGET=10.9
+    QMAKE_CXXFLAGS += -mmacosx-version-min=10.9
+    QMAKE_CFLAGS += -mmacosx-version-min=10.9
+    QMAKE_LFLAGS += -mmacosx-version-min=10.9
+    QMAKE_MAC_SDK = macosx10.9
+    CMAKE_OSX_SYSROOT = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.9.sdk
+    CMAKE_SYSTEM_FRAMEWORK_PATH = /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.9.sdk
 }
 QMAKE_CXXFLAGS_WARN_ON += -Wno-unused-parameter
 QMAKE_CXXFLAGS_WARN_ON += -Wno-unknown-pragmas

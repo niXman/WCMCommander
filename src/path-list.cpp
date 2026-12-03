@@ -11,10 +11,11 @@
 #include "path-list.h"
 #include "vfs.h"
 #include "vfs-ftp.h"
-#include "vfs-sftp.h"
 #include "vfs-smb.h"
 #include "vfs-tmp.h"
 #include "unicode_lc.h"
+#include "plugin/plugin_host.h"
+#include "strconfig.h"
 
 
 //TODO: move to common string utils class?
@@ -125,7 +126,7 @@ void PathListWin::Sort()
 
 std::vector<unicode_t> PathListWin::GetItemText( const PathList::Data* Data ) const
 {
-	return Data->name;
+    return Data->name;
 }
 
 static const int uiFcColor = GetUiID("first-char-color");
@@ -135,7 +136,7 @@ void PathListWin::DrawItem(wal::GC& gc, int n, crect rect)
     const PathList::Data* curr = m_dataList.GetData(n);
     if (curr)
     {
-		 std::vector<unicode_t> text = GetItemText( curr );
+         std::vector<unicode_t> text = GetItemText( curr );
 
         UiCondList ucl;
         if ((n % 2) == 0)
@@ -157,7 +158,7 @@ void PathListWin::DrawItem(wal::GC& gc, int n, crect rect)
 
         gc.Set(GetFont());
         gc.SetTextColor(color);
-		  gc.TextOutF( rect.left + 10, rect.top + 1, text.data() );
+          gc.TextOutF( rect.left + 10, rect.top + 1, text.data() );
         //gc.SetTextColor(fcColor);
         //gc.TextOutF(rect.left + 10, rect.top + 1, name, 1);
     }
@@ -228,7 +229,7 @@ bool PathListDataToFS(const PathList::Data* data, clPtr<FS>* fp, FSPath* pPath)
         return false;
     }
 
-    if (!strcmp(type, "SYSTEM"))
+    if (!std::strcmp(type, "SYSTEM"))
     {
 #ifdef _WIN32
         const int drive = cfg->GetIntVal("DISK");
@@ -240,7 +241,7 @@ bool PathListDataToFS(const PathList::Data* data, clPtr<FS>* fp, FSPath* pPath)
         return true;
     }
 
-    if (!strcmp(type, "FTP"))
+    if (!std::strcmp(type, "FTP"))
     {
         FSFtpParam param;
         param.SetConf(*cfg);
@@ -249,19 +250,18 @@ bool PathListDataToFS(const PathList::Data* data, clPtr<FS>* fp, FSPath* pPath)
         return true;
     }
 
-#if defined(LIBSSH_EXIST) || defined(LIBSSH2_EXIST)
-    if (!strcmp(type, "SFTP"))
     {
-        FSSftpParam param;
-        param.SetConf(*cfg);
-        *fp = new FSSftp(&param);
-        pPath->Set(CS_UTF8, path);
-        return true;
+        clPtr<FS> pluginFs = PluginHost_LoadPathList(type, *cfg, path, *pPath);
+
+        if (!pluginFs.IsNull())
+        {
+            *fp = pluginFs;
+            return true;
+        }
     }
-#endif
 
 #ifdef LIBSMBCLIENT_EXIST
-    if (!strcmp(type, "SMB"))
+    if (!std::strcmp(type, "SMB"))
     {
         FSSmbParam param;
         param.SetConf(*cfg);
@@ -278,22 +278,22 @@ bool PathListFSToData(PathList::Data& data, clPtr<FS>* fs, FSPath* path)
 {
     clPtr<StrConfig> cfg = new StrConfig();
     
-	 clPtr<FS> TempFs;
-	 FSPath TempPath;
-	 if ( fs->ptr()->Type() == FS::TMP )
-	 {
-		 // if we are on Temp panel then use base FS
-		 TempFs = ((FSTmp*) fs->ptr())->GetBaseFS();
-		 fs = &TempFs;
+     clPtr<FS> TempFs;
+     FSPath TempPath;
+     if ( fs->ptr()->Type() == FS::TMP )
+     {
+         // if we are on Temp panel then use base FS
+         TempFs = ((FSTmp*) fs->ptr())->GetBaseFS();
+         fs = &TempFs;
 
-		 // path on Temp panel may starts with additional '\' or '/'
-		 const char* PathOnTemp = path->GetUtf8();
-		 if ( PathOnTemp && ( PathOnTemp[0] == '\\' || PathOnTemp[0] == '/' ) )
-		 {
-			 TempPath.Set( CS_UTF8, ++PathOnTemp );
-			 path = &TempPath;
-		 }
-	 }
+         // path on Temp panel may starts with additional '\' or '/'
+         const char* PathOnTemp = path->GetUtf8();
+         if ( PathOnTemp && ( PathOnTemp[0] == '\\' || PathOnTemp[0] == '/' ) )
+         {
+             TempPath.Set( CS_UTF8, ++PathOnTemp );
+             path = &TempPath;
+         }
+     }
 
     if (fs[0]->Type() == FS::SYSTEM)
     {
@@ -314,19 +314,10 @@ bool PathListFSToData(PathList::Data& data, clPtr<FS>* fs, FSPath* path)
         FSFtpParam param = ((FSFtp*)fs[0].Ptr())->GetParamValue();
         param.GetConf(*cfg.ptr());
     }
+    else if (PluginHost_SavePathList(fs[0].Ptr(), *path, *cfg.ptr()))
+    {
+    }
     else
-
-#if defined(LIBSSH_EXIST) || defined(LIBSSH2_EXIST)
-        if (fs[0]->Type() == FS::SFTP)
-        {
-            cfg->Set("TYPE", "SFTP");
-            cfg->Set("Path", path->GetUtf8());
-            FSSftpParam param = ((FSSftp*)fs[0].Ptr())->GetParamValue();
-            param.GetConf(*cfg.ptr());
-        }
-        else
-#endif
-
 #ifdef LIBSMBCLIENT_EXIST
             if (fs[0]->Type() == FS::SAMBA)
             {

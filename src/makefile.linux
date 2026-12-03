@@ -25,7 +25,7 @@ CFLAGS += -I /opt/X11/include
 CFLAGS += -Wno-logical-op-parentheses -Wno-bitwise-op-parentheses -Wno-inconsistent-missing-override
 CFLAGS_FREETYPE = -I /opt/X11/include/freetype2 -D USEFREETYPE -I /usr/local/opt/libarchive/include
 LIBFREETYPE = -l freetype
-LIBS = -L /usr/local/lib -L /opt/X11/lib -l  X11 -l pthread $(LIBSMB) $(LIBSSH) $(LIBFREETYPE) -lz -lbz2 -lexpat /usr/local/opt/libarchive/lib/libarchive.a -liconv
+LIBS = -L /usr/local/lib -L /opt/X11/lib -l  X11 -l pthread $(LIBSMB) $(LIBSSH) $(LIBFREETYPE) -lz -lbz2 -lexpat -liconv
 else
 CFLAGS += -pthread
 CFLAGS += -Wno-unused-parameter
@@ -43,7 +43,7 @@ endif
 ifeq ($(UNAME_S),OpenBSD)
 LIBS += -l estdc++
 else
-LIBS += -l stdc++
+LIBS += -l stdc++ -ldl
 endif
 
 HW = \
@@ -103,7 +103,8 @@ HN = \
 	src/file-util.h \
 	src/file-exec.h \
 	src/plugin/plugin.h \
-	src/plugin/plugin-archive.h \
+	src/plugin/plugin_host.h \
+	src/plugin/wcm_plugin_abi.h \
 	src/nceditline.h \
 	src/fontdlg.h \
 	src/ncfonts.h \
@@ -170,7 +171,7 @@ OBJS = \
 	$(OBJDIR)/file-util.o \
 	$(OBJDIR)/file-exec.o \
 	$(OBJDIR)/plugin.o \
-	$(OBJDIR)/plugin-archive.o \
+	$(OBJDIR)/plugin_host.o \
 	$(OBJDIR)/nceditline.o \
 	$(OBJDIR)/smblogon.o \
 	$(OBJDIR)/strconfig.o \
@@ -217,9 +218,9 @@ OBJS = \
 	$(OBJDIR)/LUrlParser.o
 
 ifeq ($(UNAME_S),Darwin)
-all: wcm
+all: wcm plugins
 else
-all: libconf_ux.h wcm
+all: libconf_ux.h wcm plugins
 #	cat info.txt
 endif
 
@@ -229,7 +230,20 @@ libconf_ux.h: src/libtester/libconf.create
 	cd src/libtester &&	. ./libconf.create
 
 wcm:   $(OBJS) $(OBJDIR)/nc.o  $(OBJDIR)/panel.o 
-	$(CC) $(CFLAGS)  -o wcm -pipe   $(OBJDIR)/nc.o  $(OBJS) $(LIBS) $(COPTS)
+	$(CC) $(CFLAGS)  -o wcm -pipe -rdynamic  $(OBJDIR)/nc.o  $(OBJS) $(LIBS) $(COPTS)
+
+PLUGINS_DIR = plugins
+ARCHIVE_PLUGIN = $(PLUGINS_DIR)/wcm_archive.so
+ARCHIVE_LIBS ?= -larchive
+
+$(ARCHIVE_PLUGIN): src/plugin/plugin-archive.cpp
+	$(INSTALL_DIR) $(PLUGINS_DIR)
+	$(CC) $(CFLAGS) $(COPTS) -shared -fPIC -DLIBARCHIVE_EXIST \
+		-I src -I src/wal -I src/swl -I src/vfs \
+		-o $(ARCHIVE_PLUGIN) src/plugin/plugin-archive.cpp $(ARCHIVE_LIBS)
+
+plugins: $(ARCHIVE_PLUGIN)
+
 	
 #libconf.h: libtester/libconf.create
 #	cd libtester &&	./libconf.create
@@ -326,8 +340,8 @@ $(OBJDIR)/file-exec.o: $(HW) $(HS) $(HN) src/file-exec.cpp
 $(OBJDIR)/plugin.o: $(HW) $(HS) $(HN) src/plugin/plugin.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin.cpp -o $(OBJDIR)/plugin.o
 
-$(OBJDIR)/plugin-archive.o: $(HW) $(HS) $(HN) src/plugin/plugin-archive.cpp 
-	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin-archive.cpp -o $(OBJDIR)/plugin-archive.o
+$(OBJDIR)/plugin_host.o: $(HW) $(HS) $(HN) src/plugin/plugin_host.cpp 
+	$(CC) $(COPTS) -c $(CFLAGS) src/plugin/plugin_host.cpp -o $(OBJDIR)/plugin_host.o
 
 $(OBJDIR)/nceditline.o: $(HW) $(HS) $(HN) src/nceditline.cpp 
 	$(CC) $(COPTS) -c $(CFLAGS) src/nceditline.cpp -o $(OBJDIR)/nceditline.o
@@ -524,7 +538,7 @@ clean:
 	rm -f src/libtester/libfreetype_test
 	rm -f src/info.txt
 
-install: wcm
+install: wcm plugins
 	$(INSTALL_DIR)	$(BIN_DIR)
 	$(INSTALL_DIR)	$(TARGET_DIR)
 	$(INSTALL_PROGRAM) wcm $(BIN_DIR)

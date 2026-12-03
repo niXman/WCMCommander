@@ -1,0 +1,22 @@
+/*
+ * Part of WCM Commander
+ * https://github.com/corporateshark/WCMCommander
+ * wcm@linderdaum.com
+ */
+
+#pragma once
+
+#include "vfs.h"
+
+class NCDialogParent;
+
+struct PromptCBData
+{
+    const unicode_t* header;
+    const unicode_t* message;
+    FSPromptData* prompts;
+    int count;
+    NCDialogParent* parent;
+};
+
+bool GetPromptAnswer( PromptCBData* data );

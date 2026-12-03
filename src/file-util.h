@@ -22,7 +22,12 @@ void RemoveWcmTempDir( const int Id );
 /// Removes all created WCM Temp directories
 void RemoveAllWcmTempDirs();
 
-/// Loads to local temp file, returns local FS and Path back
+/// System temp dir as FS + path (TMP/TMPDIR or /tmp).
+bool GetSysTempDir( clPtr<FS>* fs, FSPath* path );
+
+/// Creates WCM*.N under system temp; returns id (>0) or 0 on failure.
+int CreateWcmTempDir( clPtr<FS>* fs, FSPath* path );
+
 int LoadToTempFile( NCDialogParent* parent, clPtr<FS>* fs, FSPath* path );
 
 /// Opens HOME dir in the given panel

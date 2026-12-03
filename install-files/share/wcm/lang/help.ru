@@ -9,11 +9,11 @@
 Помощь				@c /r {<sbold>F1} @n<v2>@n
 Просмотр			@c /r {<sbold>F3} @c (для каталогов - подсчет размера)@c @n<v2>@n 
 Редактировать			@c /r {<sbold>F4}	@c @c  @n
-				@c /r {<sbold>Shift-F4} @c Редактировать/создать файл@c  @n<v2>@n
+                @c /r {<sbold>Shift-F4} @c Редактировать/создать файл@c  @n<v2>@n
 Копировать			@c /r {<sbold>F5} @n<v2>@n
-				@c /r {<sbold>Shift-F5} @c@n<v5>@n
+                @c /r {<sbold>Shift-F5} @c@n<v5>@n
 Переименовать или переместить@	@c /r {<sbold>F6} @n<v2>@n
-				@c /r {<sbold>Shift-F6} @n<v5>@n
+                @c /r {<sbold>Shift-F6} @n<v5>@n
 Создать каталог			@c /r {<sbold>F7} @n<v2>@n
 Удалить				@c /r {<sbold>F8} @n<v2>@n
 Меню 				@c /r {<sbold>F9} @n<v2>@n
@@ -42,7 +42,7 @@
 Отключить сортировку@c /r {<sbold>Ctrl-F7}	@n<v2>@n
 Включить//выключить показ скрытых файлов@c /r {<sbold>Ctrl-H} @n<v2>@n
 Пометить//Снять пометку текущего файла @c /r {<sbold>Ins} @n<v2>@n
-				@c /r {<sbold>Shift-Left//Right//Up//Down} @n<v2>@n
+                @c /r {<sbold>Shift-Left//Right//Up//Down} @n<v2>@n
 Пометить группу файлов по маске@c /r {<sbold>GRAY +} @n<v2>@n
 Снять пометку с группы файлов по маске@c /r {<sbold>GRAY -} @n<v2>@n
 Инвертировать выбранный список@c /r {<sbold>GRAY *} @n<v2>@n

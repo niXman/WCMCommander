@@ -7,47 +7,51 @@
 #pragma once
 
 #include <sys/stat.h>
-#include <time.h>
 #include <atomic>
+#include <ctime>
 
 #include "wal.h"
 #include "ncdialogs.h"
 
 #include "vfspath.h"
 #include "strconfig.h"
-#include "globals.h"
+
+// Narrow UI flags for VFS (set by the app from config; VFS must not include app config).
+void FSSetUiFlags( bool store_passwords, bool show_dots_in_root );
+bool FSStorePasswords();
+bool FSShowDotsInRoot();
 
 
 #ifdef _WIN32
 class FSTime
 {
-	enum { FILETIME_OK = 1, TIME_T_OK = 2 };
-	char flags;
-	FILETIME ft;
-	time_t tt;
+    enum { FILETIME_OK = 1, TIME_T_OK = 2 };
+    char flags;
+    ::FILETIME ft;
+    std::time_t tt;
 public:
-	enum TIMESTAMP { TIME_CURRENT };
-	FSTime() : flags(0) {}
-	FSTime(TIMESTAMP timestamp)
-	{
-		time_t t;
-		time(&t);
-		SetTimeT(t);
-	}
-	FSTime( time_t t ): flags( TIME_T_OK ), tt( t ) {}
-	FSTime( FILETIME t ): flags( FILETIME_OK ), ft( t ) {}
-	time_t GetTimeT();
-	FILETIME GetFileTime();
-	void SetTimeT( time_t val ) { tt = val; flags = TIME_T_OK; }
-	void SetFileTime( FILETIME val ) { ft = val; flags = FILETIME_OK; }
+    enum TIMESTAMP { TIME_CURRENT };
+    FSTime() : flags(0) {}
+    FSTime(TIMESTAMP timestamp)
+    {
+        std::time_t t;
+        std::time(&t);
+        SetTimeT(t);
+    }
+    FSTime( std::time_t t ): flags( TIME_T_OK ), tt( t ) {}
+    FSTime( ::FILETIME t ): flags( FILETIME_OK ), ft( t ) {}
+    std::time_t GetTimeT();
+    ::FILETIME GetFileTime();
+    void SetTimeT( std::time_t val ) { tt = val; flags = TIME_T_OK; }
+    void SetFileTime( ::FILETIME val ) { ft = val; flags = FILETIME_OK; }
 
-	operator time_t() { return GetTimeT(); }
-	operator FILETIME() { return GetFileTime(); }
-	FSTime& operator = ( time_t t ) { SetTimeT( t ); return *this; }
-	FSTime& operator = ( FILETIME ft ) { SetFileTime( ft ); return *this; }
+    operator std::time_t() { return GetTimeT(); }
+    operator ::FILETIME() { return GetFileTime(); }
+    FSTime& operator = ( std::time_t t ) { SetTimeT( t ); return *this; }
+    FSTime& operator = ( ::FILETIME ft ) { SetFileTime( ft ); return *this; }
 };
 #else
-typedef time_t FSTime;
+typedef std::time_t FSTime;
 #endif
 
 #ifdef _WIN32
@@ -124,180 +128,180 @@ typedef time_t FSTime;
 
 struct FSStatVfs
 {
-	int64_t size;
-	int64_t avail;
+    int64_t size;
+    int64_t avail;
 
-	FSStatVfs() : size( -1 ), avail( -1 ) {}
+    FSStatVfs() : size( -1 ), avail( -1 ) {}
 };
 
 struct FSStat
 {
-	FSString link;
+    FSString link;
 
 #ifdef _WIN32
-	DWORD dwFileAttributes;
+    DWORD dwFileAttributes;
 #endif
-	int mode;
-	int64_t size;
-	bool dirCorrectSize; // для директорий. Подсчитан (true) или нет (false) размер директории.
-	FSTime m_CreationTime;
-	FSTime m_LastAccessTime;
-	FSTime m_LastWriteTime;
-	// for future use with ZwQueryDirectoryFile()
-	FSTime m_ChangeTime;
-	int uid;
-	int gid;
+    int mode;
+    int64_t size;
+    bool dirCorrectSize; // для директорий. Подсчитан (true) или нет (false) размер директории.
+    FSTime m_CreationTime;
+    FSTime m_LastAccessTime;
+    FSTime m_LastWriteTime;
+    // for future use with ZwQueryDirectoryFile()
+    FSTime m_ChangeTime;
+    int uid;
+    int gid;
 
-	dev_t dev;
-	ino_t ino;
+    ::dev_t dev;
+    ::ino_t ino;
 
-	FSStat():
+    FSStat():
 #ifdef _WIN32
-		dwFileAttributes( 0 ),
+        dwFileAttributes( 0 ),
 #endif
-		mode( 0 ), size( 0 ), dirCorrectSize(false), m_CreationTime( 0 ), m_LastAccessTime( 0 ), m_LastWriteTime( 0 ), m_ChangeTime( 0 ), uid( -1 ), gid( -1 ), dev( 0 ), ino( 0 )
-	{}
+        mode( 0 ), size( 0 ), dirCorrectSize(false), m_CreationTime( 0 ), m_LastAccessTime( 0 ), m_LastWriteTime( 0 ), m_ChangeTime( 0 ), uid( -1 ), gid( -1 ), dev( 0 ), ino( 0 )
+    {}
 
-	FSStat( const FSStat& a )
-	: mode( a.mode )
-	, size( a.size )
-	, dirCorrectSize( a.dirCorrectSize )
-	, m_CreationTime( a.m_CreationTime )
-	, m_LastAccessTime( a.m_LastAccessTime )
-	, m_LastWriteTime( a.m_LastWriteTime )
-	, m_ChangeTime( a.m_ChangeTime )
-	, uid( a.uid )
-	, gid( a.gid )
-	, dev( a.dev )
-	, ino( a.ino )
-	{
-		link.Copy( a.link );
-	}
-	FSStat& operator = ( const FSStat& a )
-	{
-		link.Copy( a.link );
-		mode = a.mode;
-		size = a.size;
-		dirCorrectSize = a.dirCorrectSize;
-		m_CreationTime = a.m_CreationTime;
-		m_LastAccessTime = a.m_LastAccessTime;
-		m_LastWriteTime = a.m_LastWriteTime;
-		m_ChangeTime = a.m_ChangeTime;
-		uid = a.uid;
-		gid = a.gid;
-		dev = a.dev;
-		ino = a.ino;
-		return *this;
-	}
+    FSStat( const FSStat& a )
+    : mode( a.mode )
+    , size( a.size )
+    , dirCorrectSize( a.dirCorrectSize )
+    , m_CreationTime( a.m_CreationTime )
+    , m_LastAccessTime( a.m_LastAccessTime )
+    , m_LastWriteTime( a.m_LastWriteTime )
+    , m_ChangeTime( a.m_ChangeTime )
+    , uid( a.uid )
+    , gid( a.gid )
+    , dev( a.dev )
+    , ino( a.ino )
+    {
+        link.Copy( a.link );
+    }
+    FSStat& operator = ( const FSStat& a )
+    {
+        link.Copy( a.link );
+        mode = a.mode;
+        size = a.size;
+        dirCorrectSize = a.dirCorrectSize;
+        m_CreationTime = a.m_CreationTime;
+        m_LastAccessTime = a.m_LastAccessTime;
+        m_LastWriteTime = a.m_LastWriteTime;
+        m_ChangeTime = a.m_ChangeTime;
+        uid = a.uid;
+        gid = a.gid;
+        dev = a.dev;
+        ino = a.ino;
+        return *this;
+    }
 
-	bool IsLnk() const { return !link.IsNull(); }
-	bool IsReg() const { return ( mode & S_IFMT ) == S_IFREG; }
-	bool IsDir() const { return ( mode & S_IFMT ) == S_IFDIR; }
-	bool IsExe() const { return ( mode & ( S_IXUSR | S_IXGRP | S_IXOTH ) ) != 0; }
-	bool IsBad() const { return ( mode & S_IFMT ) == 0; }
-	void SetBad() { mode = 0; }
-	void SetDirSize(int64_t Size) { if (IsDir()) {  size = Size; dirCorrectSize = true; } } // устанавливаем размер директории, если мы где-то его подсчитали
-	bool IsCorrectSize() const { return (IsDir() & dirCorrectSize) | !IsDir() ; } // false если размер (диретории) неизвестен
+    bool IsLnk() const { return !link.IsNull(); }
+    bool IsReg() const { return ( mode & S_IFMT ) == S_IFREG; }
+    bool IsDir() const { return ( mode & S_IFMT ) == S_IFDIR; }
+    bool IsExe() const { return ( mode & ( S_IXUSR | S_IXGRP | S_IXOTH ) ) != 0; }
+    bool IsBad() const { return ( mode & S_IFMT ) == 0; }
+    void SetBad() { mode = 0; }
+    void SetDirSize(int64_t Size) { if (IsDir()) {  size = Size; dirCorrectSize = true; } } // устанавливаем размер директории, если мы где-то его подсчитали
+    bool IsCorrectSize() const { return (IsDir() & dirCorrectSize) | !IsDir() ; } // false если размер (диретории) неизвестен
 
-	unicode_t* GetMTimeStr( unicode_t buf[64] );
-	unicode_t* GetModeStr( unicode_t buf[64] );
-	unicode_t* GetPrintableSizeStr( unicode_t buf[64] );
+    unicode_t* GetMTimeStr( unicode_t buf[64] );
+    unicode_t* GetModeStr( unicode_t buf[64] );
+    unicode_t* GetPrintableSizeStr( unicode_t buf[64] );
 
-	~FSStat() {};
+    ~FSStat() {};
 };
 
 #ifdef _WIN32
 class W32NetRes
 {
-	struct Node
-	{
-		int size;
-		NETRESOURCEW rs;
-	};
-	unsigned char* data;
-	void Clear() { if ( data ) { delete [] data; data = 0; } };
-	static unsigned char* Copy( const unsigned char* );
+    struct Node
+    {
+        int size;
+        NETRESOURCEW rs;
+    };
+    unsigned char* data;
+    void Clear() { if ( data ) { delete [] data; data = 0; } };
+    static unsigned char* Copy( const unsigned char* );
 public:
-	W32NetRes(): data( 0 ) {}
-	void Set( NETRESOURCEW* p );
+    W32NetRes(): data( 0 ) {}
+    void Set( NETRESOURCEW* p );
 
-	W32NetRes( NETRESOURCEW* p ): data( 0 ) {Set( p );}
-	W32NetRes( const W32NetRes& a ): data( Copy( a.data ) ) {}
-	W32NetRes& operator = ( const W32NetRes& a ) { Clear(); data = Copy( a.data ); return *this; }
-	NETRESOURCEW* Get() volatile { return ( data ) ? &( ( ( Node* )data )->rs ) : 0; }
-	~W32NetRes() { if ( data ) { delete [] data; } }
+    W32NetRes( NETRESOURCEW* p ): data( 0 ) {Set( p );}
+    W32NetRes( const W32NetRes& a ): data( Copy( a.data ) ) {}
+    W32NetRes& operator = ( const W32NetRes& a ) { Clear(); data = Copy( a.data ); return *this; }
+    NETRESOURCEW* Get() volatile { return ( data ) ? &( ( ( Node* )data )->rs ) : 0; }
+    ~W32NetRes() { if ( data ) { delete [] data; } }
 };
 #endif
 
 
 struct FSNode: public iIntrusiveCounter
 {
-	enum EXTTYPES {   SERVER = 1, WORKGROUP, FILESHARE };
+    enum EXTTYPES {   SERVER = 1, WORKGROUP, FILESHARE };
 
 #ifdef _WIN32
-	W32NetRes _w32NetRes;
+    W32NetRes _w32NetRes;
 #endif
 
-	bool isSelected;
-	int extType;
-	FSStat st;
-	FSString name;
-	FSNode* next;
-	FSNode* originNode;
+    bool isSelected;
+    int extType;
+    FSStat st;
+    FSString name;
+    FSNode* next;
+    FSNode* originNode;
 
-	FSNode(): isSelected( false ), extType( 0 ), next( 0 ), originNode( 0 ) {}
-	FSNode( const FSNode& a ): isSelected( a.isSelected ), extType( a.extType ), st( a.st ), next( 0 ), originNode( 0 ) { name.Copy( a.name ); }
-	FSNode& operator = ( const FSNode& a )
-	{ isSelected = a.isSelected; extType = a.extType; st = a.st; next = 0; name.Copy( a.name ); originNode = a.originNode; return *this;}
+    FSNode(): isSelected( false ), extType( 0 ), next( 0 ), originNode( 0 ) {}
+    FSNode( const FSNode& a ): isSelected( a.isSelected ), extType( a.extType ), st( a.st ), next( 0 ), originNode( 0 ) { name.Copy( a.name ); }
+    FSNode& operator = ( const FSNode& a )
+    { isSelected = a.isSelected; extType = a.extType; st = a.st; next = 0; name.Copy( a.name ); originNode = a.originNode; return *this;}
 
-	FSString& Name() { return name; }
-	int64_t Size() const { return st.IsCorrectSize() ? st.size : 0 ; }
-	bool IsDir() const { return st.IsDir(); }
-	bool IsLnk() const { return st.IsLnk(); }
-	bool IsReg() const { return st.IsReg(); }
+    FSString& Name() { return name; }
+    int64_t Size() const { return st.IsCorrectSize() ? st.size : 0 ; }
+    bool IsDir() const { return st.IsDir(); }
+    bool IsLnk() const { return st.IsLnk(); }
+    bool IsReg() const { return st.IsReg(); }
 #ifdef _WIN32
-	bool IsExe();
+    bool IsExe();
 #else
-	bool IsExe() const { return st.IsExe(); }
+    bool IsExe() const { return st.IsExe(); }
 #endif
-	bool IsBad() const { return st.IsBad(); }
+    bool IsBad() const { return st.IsBad(); }
 
 #ifdef _WIN32
-	/// should be hidden in panels
-	bool IsHidden() const { return IsAttrHidden() || IsAttrSystem(); }
-	bool IsAttrHidden() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN ) != 0; }
-	bool IsAttrSystem() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_SYSTEM ) != 0; }
-	bool IsAttrReadOnly() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0; }
-	bool IsAttrArchive() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_ARCHIVE ) != 0; }
-	bool IsAttrCompressed() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_COMPRESSED ) != 0; }
-	bool IsAttrEncrypted() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_ENCRYPTED ) != 0; }
-	bool IsAttrNotIndexed() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_NOT_CONTENT_INDEXED ) != 0; }
-	bool IsAttrSparse() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_SPARSE_FILE ) != 0; }
-	bool IsAttrTemporary() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_TEMPORARY ) != 0; }
-	bool IsAttrOffline() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_OFFLINE ) != 0; }
-	bool IsAttrReparsePoint() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0; }
-	bool IsAttrVirtual() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_VIRTUAL ) != 0; }
+    /// should be hidden in panels
+    bool IsHidden() const { return IsAttrHidden() || IsAttrSystem(); }
+    bool IsAttrHidden() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN ) != 0; }
+    bool IsAttrSystem() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_SYSTEM ) != 0; }
+    bool IsAttrReadOnly() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0; }
+    bool IsAttrArchive() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_ARCHIVE ) != 0; }
+    bool IsAttrCompressed() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_COMPRESSED ) != 0; }
+    bool IsAttrEncrypted() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_ENCRYPTED ) != 0; }
+    bool IsAttrNotIndexed() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_NOT_CONTENT_INDEXED ) != 0; }
+    bool IsAttrSparse() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_SPARSE_FILE ) != 0; }
+    bool IsAttrTemporary() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_TEMPORARY ) != 0; }
+    bool IsAttrOffline() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_OFFLINE ) != 0; }
+    bool IsAttrReparsePoint() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0; }
+    bool IsAttrVirtual() const { return ( st.dwFileAttributes & FILE_ATTRIBUTE_VIRTUAL ) != 0; }
 
-	void SetAttr( bool a, int Mask )
-	{
-		if ( a )
-		{
-			st.dwFileAttributes |= Mask;
-		}
-		else
-		{
-			st.dwFileAttributes &= ~Mask;
-		}
-	}
+    void SetAttr( bool a, int Mask )
+    {
+        if ( a )
+        {
+            st.dwFileAttributes |= Mask;
+        }
+        else
+        {
+            st.dwFileAttributes &= ~Mask;
+        }
+    }
 
-	void SetAttrReadOnly( bool a ) { SetAttr( a, FILE_ATTRIBUTE_READONLY ); }
-	void SetAttrArchive( bool a ) { SetAttr( a, FILE_ATTRIBUTE_ARCHIVE ); }
-	void SetAttrHidden( bool a ) { SetAttr( a, FILE_ATTRIBUTE_HIDDEN ); }
-	void SetAttrSystem( bool a ) { SetAttr( a, FILE_ATTRIBUTE_SYSTEM ); }
-	void SetAttrNotIndexed( bool a ) { SetAttr( a, FILE_ATTRIBUTE_NOT_CONTENT_INDEXED ); }
-	void SetAttrTemporary( bool a ) { SetAttr( a, FILE_ATTRIBUTE_TEMPORARY ); }
+    void SetAttrReadOnly( bool a ) { SetAttr( a, FILE_ATTRIBUTE_READONLY ); }
+    void SetAttrArchive( bool a ) { SetAttr( a, FILE_ATTRIBUTE_ARCHIVE ); }
+    void SetAttrHidden( bool a ) { SetAttr( a, FILE_ATTRIBUTE_HIDDEN ); }
+    void SetAttrSystem( bool a ) { SetAttr( a, FILE_ATTRIBUTE_SYSTEM ); }
+    void SetAttrNotIndexed( bool a ) { SetAttr( a, FILE_ATTRIBUTE_NOT_CONTENT_INDEXED ); }
+    void SetAttrTemporary( bool a ) { SetAttr( a, FILE_ATTRIBUTE_TEMPORARY ); }
 #else
-	bool IsHidden() { return name.GetUnicode()[0] == '.'; }
+    bool IsHidden() { return name.GetUnicode()[0] == '.'; }
 
     void SetAttr( bool a, int Mask )
     {
@@ -331,294 +335,294 @@ struct FSNode: public iIntrusiveCounter
     void SetAttrOthersWrite( bool a ) { SetAttr( a, S_IWOTH ); }
     void SetAttrOthersExecute( bool a ) { SetAttr( a, S_IXOTH ); }
 #endif
-	FSTime GetLastWriteTime() const { return st.m_LastWriteTime; };
-	FSTime GetCreationTime() const { return st.m_CreationTime; };
-	FSTime GetLastAccessTime() const { return st.m_LastAccessTime; };
-	FSTime GetChangeTime() const { return st.m_ChangeTime; }
+    FSTime GetLastWriteTime() const { return st.m_LastWriteTime; };
+    FSTime GetCreationTime() const { return st.m_CreationTime; };
+    FSTime GetLastAccessTime() const { return st.m_LastAccessTime; };
+    FSTime GetChangeTime() const { return st.m_ChangeTime; }
 
-	void SetLastWriteTime( FSTime t ) { st.m_LastWriteTime = t; };
-	void SetCreationTime( FSTime t ) { st.m_CreationTime = t; };
-	void SetLastAccessTime( FSTime t ) { st.m_LastAccessTime = t; };
-	void SetChangeTime( FSTime t ) { st.m_ChangeTime = t; }
+    void SetLastWriteTime( FSTime t ) { st.m_LastWriteTime = t; };
+    void SetCreationTime( FSTime t ) { st.m_CreationTime = t; };
+    void SetLastAccessTime( FSTime t ) { st.m_LastAccessTime = t; };
+    void SetChangeTime( FSTime t ) { st.m_ChangeTime = t; }
 
-	bool IsSelected() const { return isSelected; }
-	void SetSelected() { isSelected = true; }
-	void ClearSelected() { isSelected = false; }
-	const unicode_t* GetUnicodeName() const { return name.GetUnicode(); }
-	const char* GetUtf8Name() const { return name.GetUtf8(); }
+    bool IsSelected() const { return isSelected; }
+    void SetSelected() { isSelected = true; }
+    void ClearSelected() { isSelected = false; }
+    const unicode_t* GetUnicodeName() const { return name.GetUnicode(); }
+    const char* GetUtf8Name() const { return name.GetUtf8(); }
 
-	int GetUID() const { return st.uid; }
-	int GetGID() const { return st.gid; }
+    int GetUID() const { return st.uid; }
+    int GetGID() const { return st.gid; }
 
-	int CmpByName( FSNode& a, bool case_sensitive ) { return case_sensitive ? name.Cmp( a.name ) : name.CmpNoCase( a.name ); }
-	int CmpByExt( FSNode& a, bool case_sensitive );
+    int CmpByName( FSNode& a, bool case_sensitive ) { return case_sensitive ? name.Cmp( a.name ) : name.CmpNoCase( a.name ); }
+    int CmpByExt( FSNode& a, bool case_sensitive );
 
-	~FSNode();
+    ~FSNode();
 };
 
 enum BSearchMode
 {
-	EXACT_MATCH_ONLY,
-	EXACT_OR_CLOSEST_PRECEDING_NODE,
-	EXACT_OR_CLOSEST_SUCCEEDING_NODE,
+    EXACT_MATCH_ONLY,
+    EXACT_OR_CLOSEST_PRECEDING_NODE,
+    EXACT_OR_CLOSEST_SUCCEEDING_NODE,
 };
 
 enum SORT_MODE
 {
-	SORT_NONE = 0, //unsorted
-	SORT_NAME,
-	SORT_EXT,
-	SORT_SIZE,
-	SORT_MTIME
+    SORT_NONE = 0, //unsorted
+    SORT_NAME,
+    SORT_EXT,
+    SORT_SIZE,
+    SORT_MTIME
 };
 
 class FSList: public iIntrusiveCounter
 {
-	FSNode* first, *last;
-	int count;
+    FSNode* first, *last;
+    int count;
 public:
-	FSList(): first( 0 ), last( 0 ), count( 0 ) {};
-	int Count() const { return count; };
+    FSList(): first( 0 ), last( 0 ), count( 0 ) {};
+    int Count() const { return count; };
 
-	FSNode* First() { return first; }
+    FSNode* First() { return first; }
 
-	void Append( clPtr<FSNode> );
-	void Clear();
+    void Append( clPtr<FSNode> );
+    void Clear();
 
-	std::vector<FSNode*> GetArray();
+    std::vector<FSNode*> GetArray();
 
-	std::vector<FSNode*> GetFilteredArray( bool showHidden, int* pCount );
+    std::vector<FSNode*> GetFilteredArray( bool showHidden, int* pCount );
 
-	void CopyFrom( const FSList& a, bool onlySelected = false );
-	void CopyOne( FSNode* node );
+    void CopyFrom( const FSList& a, bool onlySelected = false );
+    void CopyOne( FSNode* node );
 
-	~FSList() { Clear(); }
+    ~FSList() { Clear(); }
 
-	CLASS_COPY_PROTECTION( FSList );
+    CLASS_COPY_PROTECTION( FSList );
 };
 
 typedef int FSNodeCmpFunc(FSNode* n1, FSNode* n2);
 class FSNodeVectorSorter
 {
-	static FSNodeCmpFunc* getCmpFunc(bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
+    static FSNodeCmpFunc* getCmpFunc(bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
 
 public:
-	static void Sort(std::vector<FSNode*>& nodeVector, bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
-	static int BSearch(FSNode& n, const std::vector<FSNode*>& nodeVector, BSearchMode searchMode, bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
+    static void Sort(std::vector<FSNode*>& nodeVector, bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
+    static int BSearch(FSNode& n, const std::vector<FSNode*>& nodeVector, BSearchMode searchMode, bool isAscending, bool isCaseSensitive, SORT_MODE sortMode);
 };
 
 struct FSSmbParam
 {
 
-	volatile char server[0x100]; //all utf8
-	volatile char domain[0x100];
-	volatile char user[0x100];
-	volatile char pass[0x100];
-	volatile bool isSet;
+    volatile char server[0x100]; //all utf8
+    volatile char domain[0x100];
+    volatile char user[0x100];
+    volatile char pass[0x100];
+    volatile bool isSet;
 
-	FSSmbParam(): isSet( 0 ) { server[0] = domain[0] = user[0] = pass[0] = 0;  }
+    FSSmbParam(): isSet( 0 ) { server[0] = domain[0] = user[0] = pass[0] = 0;  }
 
-	void SetServer( const char* s )
-	{
-		volatile char* p = server;
-		int n = sizeof( server ) - 1;
+    void SetServer( const char* s )
+    {
+        volatile char* p = server;
+        int n = sizeof( server ) - 1;
 
-		for ( ; *s && n > 0; s++, p++, n-- )
-		{
-			*p = *s;
-		}
+        for ( ; *s && n > 0; s++, p++, n-- )
+        {
+            *p = *s;
+        }
 
-		*p = 0;
-	}
+        *p = 0;
+    }
 
-	void GetConf( StrConfig& conf )
-	{
-		conf.Set( "SERVER", const_cast<char*>( server ) );
-		conf.Set( "DOMAIN", const_cast<char*>( domain ) );
-		conf.Set( "USER", const_cast<char*>( user ) );
-	}
+    void GetConf( StrConfig& conf )
+    {
+        conf.Set( "SERVER", const_cast<char*>( server ) );
+        conf.Set( "DOMAIN", const_cast<char*>( domain ) );
+        conf.Set( "USER", const_cast<char*>( user ) );
+    }
 
-	static void _copy( char* dest, const char* src, int destSize )
-	{
-		int n = destSize;
+    static void _copy( char* dest, const char* src, int destSize )
+    {
+        int n = destSize;
 
-		for ( ; *src && n > 1; src++, dest++, n-- ) { *dest = *src; }
+        for ( ; *src && n > 1; src++, dest++, n-- ) { *dest = *src; }
 
-		*dest = 0;
-	}
+        *dest = 0;
+    }
 
 
-	void SetConf( StrConfig& conf )
-	{
-		const char* s = conf.GetStrVal( "SERVER" );
+    void SetConf( StrConfig& conf )
+    {
+        const char* s = conf.GetStrVal( "SERVER" );
 
-		if ( s ) { _copy( const_cast<char*>( server ), s, sizeof( server ) ); }
+        if ( s ) { _copy( const_cast<char*>( server ), s, sizeof( server ) ); }
 
-		s = conf.GetStrVal( "DOMAIN" );
+        s = conf.GetStrVal( "DOMAIN" );
 
-		if ( s ) { _copy( const_cast<char*>( domain ), s, sizeof( domain ) ); }
+        if ( s ) { _copy( const_cast<char*>( domain ), s, sizeof( domain ) ); }
 
-		s = conf.GetStrVal( "USER" );
+        s = conf.GetStrVal( "USER" );
 
-		if ( s ) { _copy( const_cast<char*>( user ), s, sizeof( user ) ); }
-	}
+        if ( s ) { _copy( const_cast<char*>( user ), s, sizeof( user ) ); }
+    }
 };
 
 struct FSFtpParam
 {
-	std::string server;
-	volatile int port;
-	volatile int charset;
-	volatile bool anonymous;
-	std::string user;
-	std::string pass;
-	volatile bool passive;
-	volatile bool isSet;
+    std::string server;
+    volatile int port;
+    volatile int charset;
+    volatile bool anonymous;
+    std::string user;
+    std::string pass;
+    volatile bool passive;
+    volatile bool isSet;
 
-	FSFtpParam(): port( 21 ),
+    FSFtpParam(): port( 21 ),
 #ifdef _WIN32
-		charset( CS_UTF8 ),
+        charset( CS_UTF8 ),
 #else
-		charset( sys_charset_id ),
+        charset( sys_charset_id ),
 #endif
-		anonymous( true ),
-		passive( true ),
-		isSet( false )
-	{}
+        anonymous( true ),
+        passive( true ),
+        isSet( false )
+    {}
 
-	void GetConf( StrConfig& conf )
-	{
-		conf.Set( "SERVER", server.c_str() );
-		conf.Set( "USER", user.c_str() );
-		conf.Set( "PASSWORD", g_WcmConfig.systemStorePasswords ? pass.c_str() : "" );
-		conf.Set( "PORT", port );
-		conf.Set( "ANONYMOUS", anonymous ? 1 : 0 );
-		conf.Set( "PASSIVE", passive ? 1 : 0 );
+    void GetConf( StrConfig& conf )
+    {
+        conf.Set( "SERVER", server.c_str() );
+        conf.Set( "USER", user.c_str() );
+        conf.Set( "PASSWORD", FSStorePasswords() ? pass.c_str() : "" );
+        conf.Set( "PORT", port );
+        conf.Set( "ANONYMOUS", anonymous ? 1 : 0 );
+        conf.Set( "PASSIVE", passive ? 1 : 0 );
 
-		conf.Set( "CHARSET", charset_table.NameById( charset ) );
-	}
+        conf.Set( "CHARSET", charset_table.NameById( charset ) );
+    }
 
-	void SetConf( StrConfig& conf )
-	{
-		const char* s = conf.GetStrVal( "SERVER" );
+    void SetConf( StrConfig& conf )
+    {
+        const char* s = conf.GetStrVal( "SERVER" );
 
-		if ( s ) { server = s; }
+        if ( s ) { server = s; }
 
-		s = conf.GetStrVal( "USER" );
+        s = conf.GetStrVal( "USER" );
 
-		if ( s ) { user = s; }
+        if ( s ) { user = s; }
 
-		s = conf.GetStrVal( "PASSWORD" );
+        s = conf.GetStrVal( "PASSWORD" );
 
-		if ( s ) { pass = s; }
+        if ( s ) { pass = s; }
 
-		int n = conf.GetIntVal( "PORT" );
+        int n = conf.GetIntVal( "PORT" );
 
-		if ( n > 0 ) { port = n; }
+        if ( n > 0 ) { port = n; }
 
-		n = conf.GetIntVal( "ANONYMOUS" );
-		anonymous = n == 0 ? false : true;
+        n = conf.GetIntVal( "ANONYMOUS" );
+        anonymous = n == 0 ? false : true;
 
-		n = conf.GetIntVal( "PASSIVE" );
-		passive = n == 0 ? false : true;
+        n = conf.GetIntVal( "PASSIVE" );
+        passive = n == 0 ? false : true;
 
-		charset = charset_table.IdByName( conf.GetStrVal( "CHARSET" ) );
+        charset = charset_table.IdByName( conf.GetStrVal( "CHARSET" ) );
 
-		isSet = anonymous;
-	}
+        isSet = anonymous;
+    }
 
-	inline bool operator == ( const FSFtpParam& Other ) const
-	{
-		return
-			( this->server == Other.server ) &&
-			( this->anonymous == Other.anonymous && ( this->anonymous || (this->user == Other.user) ) ) &&
-			( this->port == Other.port );
-	}
+    inline bool operator == ( const FSFtpParam& Other ) const
+    {
+        return
+            ( this->server == Other.server ) &&
+            ( this->anonymous == Other.anonymous && ( this->anonymous || (this->user == Other.user) ) ) &&
+            ( this->port == Other.port );
+    }
 };
 
 
 struct FSSftpParam
 {
-	std::string server;
-	volatile int port;
-	volatile int charset;
-	std::string user;
-	volatile bool isSet;
-	FSSftpParam(): port( 22 ),
+    std::string server;
+    volatile int port;
+    volatile int charset;
+    std::string user;
+    volatile bool isSet;
+    FSSftpParam(): port( 22 ),
 #ifdef _WIN32
-		charset( CS_UTF8 ),
+        charset( CS_UTF8 ),
 #else
-		charset( sys_charset_id ),
+        charset( sys_charset_id ),
 #endif
-		isSet( false ) {}
+        isSet( false ) {}
 
-	void GetConf( StrConfig& conf )
-	{
-		conf.Set( "SERVER", server.c_str() );
-		conf.Set( "USER", user.c_str() );
-//		conf.Set( "PASSWORD", g_WcmConfig.systemStorePasswords ? pass.c_str() : "" );
-		conf.Set( "PORT", port );
-		conf.Set( "CHARSET", charset_table.NameById( charset ) );
-	}
+    void GetConf( StrConfig& conf )
+    {
+        conf.Set( "SERVER", server.c_str() );
+        conf.Set( "USER", user.c_str() );
+//		conf.Set( "PASSWORD", FSStorePasswords() ? pass.c_str() : "" );
+        conf.Set( "PORT", port );
+        conf.Set( "CHARSET", charset_table.NameById( charset ) );
+    }
 
-	void SetConf( StrConfig& conf )
-	{
-		const char* s = conf.GetStrVal( "SERVER" );
+    void SetConf( StrConfig& conf )
+    {
+        const char* s = conf.GetStrVal( "SERVER" );
 
-		if ( s ) { server = s; }
+        if ( s ) { server = s; }
 
-		s = conf.GetStrVal( "USER" );
+        s = conf.GetStrVal( "USER" );
 
-		if ( s ) { user = s; }
+        if ( s ) { user = s; }
 
 //		s = conf.GetStrVal( "PASSWORD" );
 
 //		if ( s ) { pass = s; }
 
-		int n = conf.GetIntVal( "PORT" );
+        int n = conf.GetIntVal( "PORT" );
 
-		if ( n > 0 ) { port = n; }
+        if ( n > 0 ) { port = n; }
 
-		charset = charset_table.IdByName( conf.GetStrVal( "CHARSET" ) );
-	}
+        charset = charset_table.IdByName( conf.GetStrVal( "CHARSET" ) );
+    }
 
-	inline bool operator == ( const FSSftpParam& Other ) const
-	{
-		return
-			this->server == Other.server &&
-			this->user == Other.user &&
-			this->port == Other.port;
-	}
+    inline bool operator == ( const FSSftpParam& Other ) const
+    {
+        return
+            this->server == Other.server &&
+            this->user == Other.user &&
+            this->port == Other.port;
+    }
 };
 
 struct FSPromptData
 {
-	volatile bool visible;
-	std::string prompt;
+    volatile bool visible;
+    std::string prompt;
 };
 
 class FSCInfo
 {
 public:
-	FSCInfo() {}
-	virtual ~FSCInfo();
-	virtual bool IsStopped() const;
-	virtual bool SmbLogon( FSSmbParam* a );
-	virtual bool FtpLogon( FSFtpParam* a );
-	virtual bool Prompt( const unicode_t* header, const unicode_t* message, FSPromptData* p, int count );
+    FSCInfo() {}
+    virtual ~FSCInfo();
+    virtual bool IsStopped() const;
+    virtual bool SmbLogon( FSSmbParam* a );
+    virtual bool FtpLogon( FSFtpParam* a );
+    virtual bool Prompt( const unicode_t* header, const unicode_t* message, FSPromptData* p, int count );
 };
 
 class FSCSimpleInfo: public FSCInfo
 {
 public:
-	std::atomic<bool> m_Stopped;
-	FSCSimpleInfo()
-	: m_Stopped( false )
-	{}
-	virtual ~FSCSimpleInfo();
-	void Reset() { m_Stopped = false; }
-	void SetStop() { m_Stopped = true; }
-	virtual bool IsStopped() const override;
+    std::atomic<bool> m_Stopped;
+    FSCSimpleInfo()
+    : m_Stopped( false )
+    {}
+    virtual ~FSCSimpleInfo();
+    void Reset() { m_Stopped = false; }
+    void SetStop() { m_Stopped = true; }
+    virtual bool IsStopped() const override;
 };
 
 
@@ -633,99 +637,99 @@ public:
 class FS: public iIntrusiveCounter
 {
 public:
-	enum TYPES { SYSTEM = 0, SFTP = 1, SAMBA = 2, FTP = 3, WIN32NET = 4, TMP = 5, PLUGIN = 6 };
-	enum FLAGS { HAVE_READ = 1, HAVE_WRITE = 2, HAVE_SYMLINK = 4, HAVE_SEEK = 8 };
-	enum OPENFLAGS { SHARE_READ = 1, SHARE_WRITE = 2 };
+    enum TYPES { SYSTEM = 0, SFTP = 1, SAMBA = 2, FTP = 3, WIN32NET = 4, TMP = 5, PLUGIN = 6 };
+    enum FLAGS { HAVE_READ = 1, HAVE_WRITE = 2, HAVE_SYMLINK = 4, HAVE_SEEK = 8 };
+    enum OPENFLAGS { SHARE_READ = 1, SHARE_WRITE = 2 };
 private:
-	int _type;
+    int _type;
 public:
-	FS( int t ): _type( t ) { }
-	int Type() const { return _type; }
-	virtual bool IsPersistent() { return true; } // persistent FS location can be saved on app exit and restored on next startup
-	virtual bool IsShowDotsInRoot() { return g_WcmConfig.panelShowDotsInRoot; }
+    FS( int t ): _type( t ) { }
+    int Type() const { return _type; }
+    virtual bool IsPersistent() { return true; } // persistent FS location can be saved on app exit and restored on next startup
+    virtual bool IsShowDotsInRoot() { return FSShowDotsInRoot(); }
 
-	static int SetError(int* p, int err) { if (p) { *p = err; }; return err; }
+    static int SetError(int* p, int err) { if (p) { *p = err; }; return err; }
 
-	virtual unsigned Flags()      = 0;
-	virtual bool IsEEXIST( int err )      = 0;
-	virtual bool IsENOENT( int err )      = 0;
-	virtual bool IsEXDEV( int err )    = 0;
-	bool IsNORENAME( int err ) { return IsEXDEV( err ); };
-	virtual FSString StrError( int err )  = 0; //строка ощибки с указанным идентификатором
-	virtual bool Equal( FS* fs ) = 0; //должна отрабатывать null (как false)
+    virtual unsigned Flags()      = 0;
+    virtual bool IsEEXIST( int err )      = 0;
+    virtual bool IsENOENT( int err )      = 0;
+    virtual bool IsEXDEV( int err )    = 0;
+    bool IsNORENAME( int err ) { return IsEXDEV( err ); };
+    virtual FSString StrError( int err )  = 0; //строка ощибки с указанным идентификатором
+    virtual bool Equal( FS* fs ) = 0; //должна отрабатывать null (как false)
 
-	virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info );
-	virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info );
-	virtual int Close ( int fd, int* err, FSCInfo* info );
-	virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info );
-	virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info );
-	virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info );
-	virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err, FSCInfo* info );
-	virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info );
-	virtual int Delete   ( FSPath& path, int* err, FSCInfo* info );
-	virtual int RmDir ( FSPath& path, int* err, FSCInfo* info );
-	virtual int SetFileTime ( FSPath& path, FSTime cTime, FSTime aTime, FSTime mTime, int* err, FSCInfo* info );
-	virtual int ReadDir  ( FSList* list, FSPath& path,  int* err, FSCInfo* info );
-	virtual int Stat( FSPath& path, FSStat* st, int* err, FSCInfo* info );
-	/// apply attributes to a file
-	virtual int StatSetAttr( FSPath& path, const FSStat* st, int* err, FSCInfo* info );
-	virtual int FStat( int fd, FSStat* st, int* err, FSCInfo* info );
-	virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info );
-	virtual int StatVfs( FSPath& path, FSStatVfs* st, int* err, FSCInfo* info );
-	virtual int64_t GetFileSystemFreeSpace( FSPath& path, int* err );
+    virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info );
+    virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info );
+    virtual int Close ( int fd, int* err, FSCInfo* info );
+    virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info );
+    virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info );
+    virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info );
+    virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err, FSCInfo* info );
+    virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info );
+    virtual int Delete   ( FSPath& path, int* err, FSCInfo* info );
+    virtual int RmDir ( FSPath& path, int* err, FSCInfo* info );
+    virtual int SetFileTime ( FSPath& path, FSTime cTime, FSTime aTime, FSTime mTime, int* err, FSCInfo* info );
+    virtual int ReadDir  ( FSList* list, FSPath& path,  int* err, FSCInfo* info );
+    virtual int Stat( FSPath& path, FSStat* st, int* err, FSCInfo* info );
+    /// apply attributes to a file
+    virtual int StatSetAttr( FSPath& path, const FSStat* st, int* err, FSCInfo* info );
+    virtual int FStat( int fd, FSStat* st, int* err, FSCInfo* info );
+    virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info );
+    virtual int StatVfs( FSPath& path, FSStatVfs* st, int* err, FSCInfo* info );
+    virtual int64_t GetFileSystemFreeSpace( FSPath& path, int* err );
 
-	virtual FSString Uri( FSPath& path )                    = 0;
+    virtual FSString Uri( FSPath& path )                    = 0;
 
-	virtual unicode_t* GetUserName( int user, unicode_t buf[64] );
-	virtual unicode_t* GetGroupName( int group, unicode_t buf[64] );
+    virtual unicode_t* GetUserName( int user, unicode_t buf[64] );
+    virtual unicode_t* GetGroupName( int group, unicode_t buf[64] );
 
-	virtual ~FS();
-	CLASS_COPY_PROTECTION( FS );
+    virtual ~FS();
+    CLASS_COPY_PROTECTION( FS );
 };
 
 #ifdef _WIN32
 class FSSysHandles
 {
-	Mutex mutex;
-	enum { SIZE = 32 };
-	struct Node
-	{
-		volatile bool busy;
-		volatile HANDLE handle;
-	};
-	Node table[SIZE];
+    Mutex mutex;
+    enum { SIZE = 32 };
+    struct Node
+    {
+        volatile bool busy;
+        volatile HANDLE handle;
+    };
+    Node table[SIZE];
 public:
-	FSSysHandles() { for ( int i = 0; i < SIZE; i++ ) { table[i].busy = false; } }
-	int New()
-	{
-		MutexLock lock( &mutex );
+    FSSysHandles() { for ( int i = 0; i < SIZE; i++ ) { table[i].busy = false; } }
+    int New()
+    {
+        MutexLock lock( &mutex );
 
-		for ( int i = 0; i < SIZE; i++ )
-			if ( !table[i].busy ) { table[i].handle = INVALID_HANDLE_VALUE; table[i].busy = true; return i; }
+        for ( int i = 0; i < SIZE; i++ )
+            if ( !table[i].busy ) { table[i].handle = INVALID_HANDLE_VALUE; table[i].busy = true; return i; }
 
-		return -1;
-	};
-	HANDLE* Handle( int n )
-	{
-		MutexLock lock( &mutex );
+        return -1;
+    };
+    HANDLE* Handle( int n )
+    {
+        MutexLock lock( &mutex );
 
-		if ( n >= 0 && n < SIZE && table[n].busy )
-		{
-			return const_cast<HANDLE*>( &( table[n].handle ) );
-		}
+        if ( n >= 0 && n < SIZE && table[n].busy )
+        {
+            return const_cast<HANDLE*>( &( table[n].handle ) );
+        }
 
-		return 0;
-	}
-	void Free( int n )
-	{
-		MutexLock lock( &mutex );
+        return 0;
+    }
+    void Free( int n )
+    {
+        MutexLock lock( &mutex );
 
-		if ( n >= 0 && n < SIZE && table[n].busy )
-		{
-			table[n].busy = false;
-			table[n].handle =  INVALID_HANDLE_VALUE;
-		}
-	}
+        if ( n >= 0 && n < SIZE && table[n].busy )
+        {
+            table[n].busy = false;
+            table[n].handle =  INVALID_HANDLE_VALUE;
+        }
+    }
 };
 #endif
 
@@ -733,53 +737,53 @@ public:
 class FSSys: public FS
 {
 #ifdef _WIN32
-	volatile int _drive;
-	FSSysHandles handles;
+    volatile int _drive;
+    FSSysHandles handles;
 public:
-	FSSys()
-	: _drive(-1)
-	, FS( FS::SYSTEM )
-	{}
+    FSSys()
+    : _drive(-1)
+    , FS( FS::SYSTEM )
+    {}
 #endif // _WIN32
 public:
 #ifdef _WIN32
-	//0-'A'...'Z', -1 - network
-	explicit FSSys( int drive ): FS( FS::SYSTEM ), _drive( drive ) {}
-	int Drive() const { return _drive; }
+    //0-'A'...'Z', -1 - network
+    explicit FSSys( int drive ): FS( FS::SYSTEM ), _drive( drive ) {}
+    int Drive() const { return _drive; }
 #else
-	FSSys(): FS( FS::SYSTEM ) {}
+    FSSys(): FS( FS::SYSTEM ) {}
 #endif
-	virtual unsigned Flags();
-	virtual bool IsEEXIST( int err );
-	virtual bool IsENOENT( int err );
-	virtual bool IsEXDEV( int err );
-	virtual FSString StrError( int err );
-	virtual bool Equal( FS* fs );
+    virtual unsigned Flags();
+    virtual bool IsEEXIST( int err );
+    virtual bool IsENOENT( int err );
+    virtual bool IsEXDEV( int err );
+    virtual FSString StrError( int err );
+    virtual bool Equal( FS* fs );
 
-	virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info );
-	virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info );
-	virtual int Close ( int fd, int* err, FSCInfo* info );
-	virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info );
-	virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info );
-	virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info );
-	virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err,  FSCInfo* info );
-	virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info );
-	virtual int Delete   ( FSPath& path, int* err, FSCInfo* info );
-	virtual int RmDir ( FSPath& path, int* err, FSCInfo* info );
-	virtual int SetFileTime ( FSPath& path, FSTime cTime, FSTime aTime, FSTime mTime, int* err, FSCInfo* info ) override;
-	virtual int ReadDir  ( FSList* list, FSPath& path, int* err, FSCInfo* info );
-	virtual int Stat  ( FSPath& path, FSStat* st, int* err, FSCInfo* info );
-	virtual int StatSetAttr( FSPath& path, const FSStat* st, int* err, FSCInfo* info );
-	virtual int FStat( int fd, FSStat* st, int* err, FSCInfo* info );
-	virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info );
-	virtual int StatVfs( FSPath& path, FSStatVfs* st, int* err, FSCInfo* info );
-	virtual FSString Uri( FSPath& path );
-	virtual int64_t GetFileSystemFreeSpace( FSPath& path, int* err );
+    virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info );
+    virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info );
+    virtual int Close ( int fd, int* err, FSCInfo* info );
+    virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info );
+    virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info );
+    virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info );
+    virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err,  FSCInfo* info );
+    virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info );
+    virtual int Delete   ( FSPath& path, int* err, FSCInfo* info );
+    virtual int RmDir ( FSPath& path, int* err, FSCInfo* info );
+    virtual int SetFileTime ( FSPath& path, FSTime cTime, FSTime aTime, FSTime mTime, int* err, FSCInfo* info ) override;
+    virtual int ReadDir  ( FSList* list, FSPath& path, int* err, FSCInfo* info );
+    virtual int Stat  ( FSPath& path, FSStat* st, int* err, FSCInfo* info );
+    virtual int StatSetAttr( FSPath& path, const FSStat* st, int* err, FSCInfo* info );
+    virtual int FStat( int fd, FSStat* st, int* err, FSCInfo* info );
+    virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info );
+    virtual int StatVfs( FSPath& path, FSStatVfs* st, int* err, FSCInfo* info );
+    virtual FSString Uri( FSPath& path );
+    virtual int64_t GetFileSystemFreeSpace( FSPath& path, int* err );
 
-	virtual unicode_t* GetUserName( int user, unicode_t buf[64] );
-	virtual unicode_t* GetGroupName( int group, unicode_t buf[64] );
+    virtual unicode_t* GetUserName( int user, unicode_t buf[64] );
+    virtual unicode_t* GetGroupName( int group, unicode_t buf[64] );
 
-	virtual ~FSSys();
+    virtual ~FSSys();
 };
 
 
@@ -788,32 +792,32 @@ public:
 
 class FSWin32Net: public FS
 {
-	volatile W32NetRes  _res;
+    volatile W32NetRes  _res;
 public:
-	enum { ERRNOSUPPORT = -1000 };
-	FSWin32Net( NETRESOURCEW* p ): FS( FS::WIN32NET ), _res( p ) {};
-	virtual unsigned Flags() override;
-	virtual bool IsEEXIST( int err ) override;
-	virtual bool IsENOENT( int err ) override;
-	virtual bool IsEXDEV( int err ) override;
-	virtual FSString StrError( int err ) override;
-	virtual bool Equal( FS* fs ) override;
-	virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info ) override;
-	virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info ) override;
-	virtual int Close ( int fd, int* err, FSCInfo* info ) override;
-	virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info ) override;
-	virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info ) override;
-	virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info ) override;
-	virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err,  FSCInfo* info ) override;
-	virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info ) override;
-	virtual int Delete   ( FSPath& path, int* err, FSCInfo* info ) override;
-	virtual int RmDir ( FSPath& path, int* err, FSCInfo* info ) override;
-	virtual int SetFileTime ( FSPath& path, FSTime cTIme, FSTime aTime, FSTime mTime, int* err, FSCInfo* info ) override;
-	virtual int ReadDir  ( FSList* list, FSPath& path, int* err, FSCInfo* info ) override;
-	virtual int Stat  ( FSPath& path, FSStat* st, int* err, FSCInfo* info ) override;
-	virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info ) override;
-	virtual FSString Uri( FSPath& path ) override;
-	virtual ~FSWin32Net();
+    enum { ERRNOSUPPORT = -1000 };
+    FSWin32Net( NETRESOURCEW* p ): FS( FS::WIN32NET ), _res( p ) {};
+    virtual unsigned Flags() override;
+    virtual bool IsEEXIST( int err ) override;
+    virtual bool IsENOENT( int err ) override;
+    virtual bool IsEXDEV( int err ) override;
+    virtual FSString StrError( int err ) override;
+    virtual bool Equal( FS* fs ) override;
+    virtual int OpenRead ( FSPath& path, int flags, int* err, FSCInfo* info ) override;
+    virtual int OpenCreate  ( FSPath& path, bool overwrite, int mode, int flags, int* err, FSCInfo* info ) override;
+    virtual int Close ( int fd, int* err, FSCInfo* info ) override;
+    virtual int Read  ( int fd, void* buf, int size, int* err, FSCInfo* info ) override;
+    virtual int Write ( int fd, void* buf, int size, int* err, FSCInfo* info ) override;
+    virtual int Seek  ( int fd, SEEK_FILE_MODE mode, seek_t pos, seek_t* pRet,  int* err, FSCInfo* info ) override;
+    virtual int Rename   ( FSPath&  oldpath, FSPath& newpath, int* err,  FSCInfo* info ) override;
+    virtual int MkDir ( FSPath& path, int mode, int* err,  FSCInfo* info ) override;
+    virtual int Delete   ( FSPath& path, int* err, FSCInfo* info ) override;
+    virtual int RmDir ( FSPath& path, int* err, FSCInfo* info ) override;
+    virtual int SetFileTime ( FSPath& path, FSTime cTIme, FSTime aTime, FSTime mTime, int* err, FSCInfo* info ) override;
+    virtual int ReadDir  ( FSList* list, FSPath& path, int* err, FSCInfo* info ) override;
+    virtual int Stat  ( FSPath& path, FSStat* st, int* err, FSCInfo* info ) override;
+    virtual int Symlink  ( FSPath& path, FSString& str, int* err, FSCInfo* info ) override;
+    virtual FSString Uri( FSPath& path ) override;
+    virtual ~FSWin32Net();
 };
 
 #endif
