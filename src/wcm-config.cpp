@@ -999,6 +999,37 @@ bool FileExists( const char* name )
     return true;
 }
 
+#ifdef _WIN32
+static void SanitizeWinFontUri( std::string& uri )
+{
+    if ( uri.empty() ) { return; }
+
+    if ( uri[0] == '+' )
+    {
+        uri.clear();
+
+        return;
+    }
+
+    if ( uri[0] == '-' && ( uri.size() < 2 || uri[1] < '0' || uri[1] > '9' ) )
+    {
+        uri.clear();
+    }
+}
+
+static void SanitizeWinFontUris( clWcmConfig& cfg )
+{
+    SanitizeWinFontUri( cfg.panelFontUri );
+    SanitizeWinFontUri( cfg.viewerFontUri );
+    SanitizeWinFontUri( cfg.editorFontUri );
+    SanitizeWinFontUri( cfg.dialogFontUri );
+    SanitizeWinFontUri( cfg.terminalFontUri );
+    SanitizeWinFontUri( cfg.helpTextFontUri );
+    SanitizeWinFontUri( cfg.helpBoldFontUri );
+    SanitizeWinFontUri( cfg.helpHeadFontUri );
+}
+#endif
+
 void clWcmConfig::Load( NCWin* nc, const std::string& StartupDir )
 {
     IniHash hash;
@@ -1006,7 +1037,7 @@ void clWcmConfig::Load( NCWin* nc, const std::string& StartupDir )
     path.Push( CS_UTF8, "config" );
 
 #ifdef _WIN32
-    LoadIniHash( hash, carray_cat<sys_char_t>( GetSharePath().data(), L"config.default" ).data() );
+    LoadIniHash( hash, carray_cat<sys_char_t>( GetSharePath().data(), L"config.default.windows" ).data() );
 #else
     LoadIniHash( hash, DEFAULT_CONFIG_PATH );
 #endif
@@ -1039,6 +1070,10 @@ void clWcmConfig::Load( NCWin* nc, const std::string& StartupDir )
         }
 
     }
+
+#ifdef _WIN32
+    SanitizeWinFontUris( *this );
+#endif
 
     LoadCommandsHistory( nc, hash );
     LoadFileAssociations( nc, hash );
