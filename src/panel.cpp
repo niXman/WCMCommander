@@ -30,7 +30,7 @@
 #include "ltext.h"
 #include "folder-history.h"
 
-static const unicode_t g_LongNameMark[] = { '}', 0 };
+static const unicode_t g_LongNameMark[] = { 0x2026, 0 };
 
 int uiPanelSearchWin = GetUiID( "PanelSearchWin" );
 
