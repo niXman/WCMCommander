@@ -397,6 +397,32 @@ void PanelWin::DisableSort()
     Invalidate();
 }
 
+void PanelWin::SetSortMode( SORT_MODE mode, bool ascending )
+{
+    FSNode* p = _list.Get( _current, HideDotsInDir() );
+
+    switch ( mode ) {
+    case SORT_NONE:
+        _list.DisableSort();
+        break;
+
+    case SORT_NAME:
+    case SORT_EXT:
+    case SORT_SIZE:
+    case SORT_MTIME:
+        _list.Sort( mode, ascending );
+        break;
+
+    default:
+        _list.Sort( SORT_NAME, true );
+        break;
+    }
+
+    if ( p ) { SetCurrent( p->Name() ); }
+
+    Invalidate();
+}
+
 FSString PanelWin::UriOfDir()
 {
     FSString s;

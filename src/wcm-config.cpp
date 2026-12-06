@@ -526,6 +526,10 @@ clWcmConfig::clWcmConfig()
     , panelShowSpacesMode( ePanelSpacesMode_Trailing )
     , panelModeLeft( 0 )
     , panelModeRight( 0 )
+    , panelSortModeLeft( 1 ) // SORT_NAME
+    , panelSortModeRight( 1 )
+    , panelSortAscLeft( true )
+    , panelSortAscRight( true )
 
     , editSavePos( true )
     , editAutoIdent( false )
@@ -547,6 +551,106 @@ clWcmConfig::clWcmConfig()
     , windowWidth( 0 )
     , windowHeight( 0 )
 {
+    register_maps();
+}
+
+// m_MapList holds pointers into this; rebind after every copy/move.
+clWcmConfig::clWcmConfig( const clWcmConfig& other )
+    : clWcmConfig()
+{
+    copy_data_from( other );
+}
+
+clWcmConfig::clWcmConfig( clWcmConfig&& other ) noexcept
+    : clWcmConfig()
+{
+    copy_data_from( other );
+}
+
+clWcmConfig& clWcmConfig::operator=( const clWcmConfig& other )
+{
+    if ( this != &other ) {
+        copy_data_from( other );
+    }
+
+    return *this;
+}
+
+clWcmConfig& clWcmConfig::operator=( clWcmConfig&& other ) noexcept
+{
+    if ( this != &other ) {
+        copy_data_from( other );
+    }
+
+    return *this;
+}
+
+void clWcmConfig::copy_data_from( const clWcmConfig& other )
+{
+    systemAskOpenExec = other.systemAskOpenExec;
+    systemEscPanel = other.systemEscPanel;
+    systemEscCommandLine = other.systemEscCommandLine;
+    systemBackSpaceUpDir = other.systemBackSpaceUpDir;
+    systemAutoComplete = other.systemAutoComplete;
+    systemAutoSaveSetup = other.systemAutoSaveSetup;
+    systemShowHostName = other.systemShowHostName;
+    systemStorePasswords = other.systemStorePasswords;
+    systemTotalProgressIndicator = other.systemTotalProgressIndicator;
+    systemLang = other.systemLang;
+
+    panelShowHiddenFiles = other.panelShowHiddenFiles;
+    panelCaseSensitive = other.panelCaseSensitive;
+    panelSelectFolders = other.panelSelectFolders;
+    panelShowDotsInRoot = other.panelShowDotsInRoot;
+    panelShowFolderIcons = other.panelShowFolderIcons;
+    panelShowExecutableIcons = other.panelShowExecutableIcons;
+    panelShowLinkIcons = other.panelShowLinkIcons;
+    panelShowScrollbar = other.panelShowScrollbar;
+    panelShowSpacesMode = other.panelShowSpacesMode;
+    panelModeLeft = other.panelModeLeft;
+    panelModeRight = other.panelModeRight;
+    panelSortModeLeft = other.panelSortModeLeft;
+    panelSortModeRight = other.panelSortModeRight;
+    panelSortAscLeft = other.panelSortAscLeft;
+    panelSortAscRight = other.panelSortAscRight;
+
+    editSavePos = other.editSavePos;
+    editAutoIdent = other.editAutoIdent;
+    editTabSize = other.editTabSize;
+    editShl = other.editShl;
+    editClearHistoryAfterSaving = other.editClearHistoryAfterSaving;
+
+    terminalBackspaceKey = other.terminalBackspaceKey;
+
+    styleShow3DUI = other.styleShow3DUI;
+    styleColorTheme = other.styleColorTheme;
+    styleShowToolBar = other.styleShowToolBar;
+    styleShowButtonBar = other.styleShowButtonBar;
+    styleShowButtonBarIcons = other.styleShowButtonBarIcons;
+    styleShowMenuBar = other.styleShowMenuBar;
+
+    windowX = other.windowX;
+    windowY = other.windowY;
+    windowWidth = other.windowWidth;
+    windowHeight = other.windowHeight;
+
+    panelFontUri = other.panelFontUri;
+    viewerFontUri = other.viewerFontUri;
+    editorFontUri = other.editorFontUri;
+    dialogFontUri = other.dialogFontUri;
+    terminalFontUri = other.terminalFontUri;
+    helpTextFontUri = other.helpTextFontUri;
+    helpBoldFontUri = other.helpBoldFontUri;
+    helpHeadFontUri = other.helpHeadFontUri;
+
+    leftPanelPath = other.leftPanelPath;
+    rightPanelPath = other.rightPanelPath;
+}
+
+void clWcmConfig::register_maps()
+{
+    m_MapList.clear();
+
 #ifndef _WIN32
     MapBool( sectionSystem, "ask_open_exec", &systemAskOpenExec, systemAskOpenExec );
 #endif
@@ -578,6 +682,10 @@ clWcmConfig::clWcmConfig()
     MapInt( sectionPanel,  "show_spaces_mode",     ( int* )&panelShowSpacesMode, panelShowSpacesMode );
     MapInt( sectionPanel,  "mode_left",     &panelModeLeft, panelModeLeft );
     MapInt( sectionPanel,  "mode_right",    &panelModeRight, panelModeRight );
+    MapInt( sectionPanel,  "sort_left",     &panelSortModeLeft, panelSortModeLeft );
+    MapInt( sectionPanel,  "sort_right",    &panelSortModeRight, panelSortModeRight );
+    MapBool( sectionPanel, "sort_asc_left",  &panelSortAscLeft, panelSortAscLeft );
+    MapBool( sectionPanel, "sort_asc_right", &panelSortAscRight, panelSortAscRight );
 
 #ifdef _WIN32
     const char* defPanelPath = "C:\\";

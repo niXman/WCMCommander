@@ -163,6 +163,11 @@ public:
     ePanelSpacesMode panelShowSpacesMode;
     int panelModeLeft;
     int panelModeRight;
+    // SORT_MODE values: 0=none, 1=name, 2=ext, 3=size, 4=mtime
+    int panelSortModeLeft;
+    int panelSortModeRight;
+    bool panelSortAscLeft;
+    bool panelSortAscRight;
     #pragma endregion
 
     #pragma region Editor settings
@@ -212,10 +217,19 @@ public:
     #pragma endregion
 
     clWcmConfig();
+    clWcmConfig( const clWcmConfig& other );
+    clWcmConfig( clWcmConfig&& other ) noexcept;
+    clWcmConfig& operator=( const clWcmConfig& other );
+    clWcmConfig& operator=( clWcmConfig&& other ) noexcept;
+    ~clWcmConfig() = default;
+
     void Load( NCWin* nc, const std::string& StartupDir );
     void Save( NCWin* nc );
 
 private:
+    void register_maps();
+    void copy_data_from( const clWcmConfig& other );
+
     void MapInt( const char* Section, const char* Name, int* pInt, int DefaultValue );
     void MapBool( const char* Section, const char* Name, bool* pInt, bool DefaultValue );
     void MapStr( const char* Section, const char* Name, std::string* pStr, const char* DefaultValue = NULL );

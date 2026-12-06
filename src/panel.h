@@ -264,6 +264,7 @@ public:
     void SortBySize();
     void SortByMTime();
     void DisableSort();
+    void SetSortMode( SORT_MODE mode, bool ascending );
     SORT_MODE GetSortMode() const { return _list.SortMode(); }
     bool IsAscendingSort() const { return _list.AscSort(); }
 

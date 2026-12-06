@@ -695,6 +695,15 @@ NCWin::NCWin( clWcmConfig config, clStartupOpts startupOpts )
 //	printf( "Left = %s\n", m_config.leftPanelPath.data() );
 //	printf( "Right = %s\n", m_config.rightPanelPath.data() );
 
+    _leftPanel.SetSortMode(
+        static_cast<SORT_MODE>( m_config.panelSortModeLeft )
+        ,m_config.panelSortAscLeft
+    );
+    _rightPanel.SetSortMode(
+        static_cast<SORT_MODE>( m_config.panelSortModeRight )
+        ,m_config.panelSortAscRight
+    );
+
     if ( doLoadCurrentDir( m_startupOpts.loadCurrentDir ) )
         _leftPanel.LoadPathStringSafe(getCwdUtf8().c_str());
     else
@@ -1814,6 +1823,10 @@ void NCWin::SaveSetup()
     {
         m_config.panelModeLeft = _leftPanel.ViewMode();
         m_config.panelModeRight = _rightPanel.ViewMode();
+        m_config.panelSortModeLeft = _leftPanel.GetSortMode();
+        m_config.panelSortModeRight = _rightPanel.GetSortMode();
+        m_config.panelSortAscLeft = _leftPanel.IsAscendingSort();
+        m_config.panelSortAscRight = _rightPanel.IsAscendingSort();
 
         m_config.Save( this );
     }

@@ -735,6 +735,16 @@ int main( int argc, char** argv )
 
         // reload config with a valid NCWin
         ncWin.Config().Load( &ncWin, StartupDir );
+        ncWin.GetLeftPanel()->SetViewMode( ncWin.Config().panelModeLeft );
+        ncWin.GetRightPanel()->SetViewMode( ncWin.Config().panelModeRight );
+        ncWin.GetLeftPanel()->SetSortMode(
+            static_cast<SORT_MODE>( ncWin.Config().panelSortModeLeft )
+            ,ncWin.Config().panelSortAscLeft
+        );
+        ncWin.GetRightPanel()->SetSortMode(
+            static_cast<SORT_MODE>( ncWin.Config().panelSortModeRight )
+            ,ncWin.Config().panelSortAscRight
+        );
         ncWin.SyncDependentUiFlags();
         ncWin.Fonts().Init( ncWin.Config() );
 
